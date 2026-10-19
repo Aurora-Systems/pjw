@@ -213,6 +213,43 @@ function linkify(escaped: string): string {
   );
 }
 
+/**
+ * The company signature on admin mass emails: the PocketJobs banner (store badges, contact
+ * details, socials) served from public/email/signature.jpg. Replacing that file updates the
+ * banner in every future email, and in past ones too, since mail apps load it on open.
+ */
+const SIGNATURE_IMAGE = "/email/signature.jpg";
+const SIGNATURE_CONTACT = {
+  email: "info@pocketjobs.co",
+  phone: "+263785582197",
+  phoneLabel: "+263 78 558 2197",
+  site: "pocketjobs.co",
+  social: "@pocketjobszw",
+  socialUrl: "https://www.instagram.com/pocketjobszw",
+};
+
+/**
+ * The banner, linked to /download (which sends a phone to the right app store), plus the
+ * same contact details as real links underneath. Many mail apps hide images until the reader
+ * allows them, and an image can't be tapped to call or email, so the text row is not
+ * optional decoration.
+ */
+function signatureHtml(base: string): string {
+  const c = SIGNATURE_CONTACT;
+  const link = "color:#64748B;text-decoration:none";
+  return `
+    <a href="${base}/download" style="display:block;margin-top:24px;text-decoration:none">
+      <img src="${base}${SIGNATURE_IMAGE}" width="560" alt="PocketJobs: get things done at the tap of a button. Get it on Google Play and the App Store."
+        style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:14px">
+    </a>
+    <p style="color:#64748B;font-size:12px;line-height:1.8;text-align:center;margin:12px 0 0">
+      <a href="mailto:${c.email}" style="${link}">${c.email}</a> &nbsp;·&nbsp;
+      <a href="tel:${c.phone}" style="${link}">${c.phoneLabel}</a> &nbsp;·&nbsp;
+      <a href="https://${c.site}" style="${link}">${c.site}</a> &nbsp;·&nbsp;
+      <a href="${c.socialUrl}" style="${link}">${c.social}</a>
+    </p>`;
+}
+
 export interface BroadcastContent {
   /** What the admin wrote, already personalised for this recipient. */
   message: string;
@@ -240,7 +277,8 @@ export function broadcastEmail(p: BroadcastContent): string {
     ? "This is a required notice about your PocketJobs account, so it is sent even if you have unsubscribed from announcements."
     : "You're receiving this because you have a PocketJobs account.";
 
-  return `<!doctype html><html><body style="margin:0;background:#F8FAFC;font-family:system-ui,-apple-system,'Segoe UI',sans-serif">
+  // The viewport tag stops iPhone Mail rendering the email at desktop width and shrinking it.
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#F8FAFC;font-family:system-ui,-apple-system,'Segoe UI',sans-serif">
   <div style="max-width:560px;margin:0 auto;padding:32px 20px">
     <div style="font-size:20px;font-weight:800;color:#0F172A;margin-bottom:20px">
       Pocket<span style="color:#2563EB">Jobs</span>
@@ -251,6 +289,7 @@ export function broadcastEmail(p: BroadcastContent): string {
       </div>
       ${cta}
     </div>
+    ${signatureHtml(base)}
     <p style="color:#94A3B8;font-size:12px;line-height:1.6;text-align:center;margin:20px 0 0">
       ${why}<br>
       <a href="${esc(p.unsubscribeUrl)}" style="color:#94A3B8;text-decoration:underline">Unsubscribe from announcements</a>
@@ -263,7 +302,9 @@ export function broadcastEmail(p: BroadcastContent): string {
 export function broadcastText(p: BroadcastContent): string {
   const base = process.env.APP_PUBLIC_URL || "https://pocketjobs.co";
   const cta = p.ctaLabel && p.ctaUrl ? `${p.ctaLabel}: ${p.ctaUrl}` : `Open PocketJobs: ${base}`;
-  return `${p.message.trim()}\n\n${cta}\n\n--\nPocketJobs, Harare, Zimbabwe\nUnsubscribe from announcements: ${p.unsubscribeUrl}\n`;
+  const c = SIGNATURE_CONTACT;
+  const signature = `--\nPocketJobs: get things done at the tap of a button.\n${c.email} · ${c.phoneLabel} · ${c.site} · ${c.social}\nGet the app: ${base}/download`;
+  return `${p.message.trim()}\n\n${cta}\n\n${signature}\n\nUnsubscribe from announcements: ${p.unsubscribeUrl}\n`;
 }
 
 export interface BatchEmail {
