@@ -107,9 +107,9 @@ const categories = [
 const steps = [
   {
     number: "01",
-    title: "Post Your Job",
+    title: "Post your job",
     description:
-      "Describe what you need. It's free to post and takes just minutes to get your project started.",
+      "Say what you need done, where and when. Posting is free and takes about a minute.",
     icon: (
       <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
@@ -118,9 +118,9 @@ const steps = [
   },
   {
     number: "02",
-    title: "Review Proposals",
+    title: "Compare offers",
     description:
-      "Receive proposals from top-rated freelancers within hours. Compare profiles, reviews, and portfolios.",
+      "Local workers in that trade send you their price. Check their reviews, photos and ID-verified badge before you choose.",
     icon: (
       <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15a2.25 2.25 0 0 1 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25Z" />
@@ -129,9 +129,9 @@ const steps = [
   },
   {
     number: "03",
-    title: "Hire & Collaborate",
+    title: "Hire and pay cash",
     description:
-      "Select your ideal match, collaborate in real-time, and pay securely through our protected platform.",
+      "Hire the one you like, chat in the app, follow the job live, and pay the worker in cash when it's done.",
     icon: (
       <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 0 1-1.043 3.296 3.745 3.745 0 0 1-3.296 1.043A3.745 3.745 0 0 1 12 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 0 1-3.296-1.043 3.745 3.745 0 0 1-1.043-3.296A3.745 3.745 0 0 1 3 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 0 1 1.043-3.296 3.746 3.746 0 0 1 3.296-1.043A3.746 3.746 0 0 1 12 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 0 1 3.296 1.043 3.745 3.745 0 0 1 1.043 3.296A3.745 3.745 0 0 1 21 12Z" />
@@ -142,28 +142,28 @@ const steps = [
 
 const features = [
   {
-    title: "Verified Freelancers",
-    description: "Every freelancer goes through our rigorous vetting process for quality assurance.",
+    title: "ID-verified workers",
+    description: "Workers must verify their ID before they can take a job. Look for the shield on their profile.",
   },
   {
-    title: "Secure Payments",
-    description: "Pay your provider directly in cash on completion — no platform fees on your job.",
+    title: "No fees for clients",
+    description: "Posting a job and hiring is free. You pay the worker in cash when the work is done.",
   },
   {
-    title: "24/7 Support",
-    description: "Our dedicated support team is available around the clock to help you.",
+    title: "Real reviews",
+    description: "Reviews come only from completed jobs, from clients who actually hired the worker.",
   },
   {
-    title: "AI-Powered Matching",
-    description: "Smart algorithms connect you with the perfect talent for your specific needs.",
+    title: "Workers near you",
+    description: "Your job alert goes to workers in that trade closest to you first.",
   },
   {
-    title: "Real-Time Collaboration",
-    description: "Built-in chat, file sharing, and project tracking tools keep everyone aligned.",
+    title: "Chat and live tracking",
+    description: "Message in the app and see when your worker is on the way, has arrived and is done.",
   },
   {
-    title: "Local Talent Pool",
-    description: "Connect with verified tradespeople, freelancers, and laborers across Zimbabwe and Africa.",
+    title: "70 kinds of work",
+    description: "Cleaners, gardeners, plumbers, electricians, painters, movers, hairdressers and more.",
   },
 ];
 
@@ -298,15 +298,14 @@ export default function Home() {
 
             {/* Headline */}
             <h1 className="text-4xl sm:text-5xl lg:text-7xl font-extrabold text-white tracking-tight leading-[1.1] mb-6 animate-fade-in text-balance drop-shadow-[0_2px_14px_rgba(0,0,0,0.6)]">
-              Find the right talent.{" "}
-              <span className="gradient-text">Right in your pocket.</span>
+              Work made simple.{" "}
+              <span className="gradient-text">Opportunities made possible.</span>
             </h1>
 
             {/* Subheadline */}
             <p className="text-lg sm:text-xl text-white/90 max-w-2xl mx-auto mb-10 leading-relaxed animate-fade-in text-balance drop-shadow-[0_1px_10px_rgba(0,0,0,0.7)]">
-              Connect with top freelancers worldwide. Post a job, review
-              proposals, and hire the perfect match, all from one powerful
-              platform.
+              Get any job done in Zimbabwe. Post what you need, get offers from
+              ID-verified local workers, and pay cash when it&apos;s done.
             </p>
 
             {/* Search Bar — plain GET form so it works without JS and lands on /browse */}
@@ -383,7 +382,7 @@ export default function Home() {
             </h2>
             <p className="animate-on-scroll text-lg text-pj-slate-500">
               From plumbers in Harare to movers in Bulawayo, PocketJobs connects you
-              with verified, reviewed providers near you — across Zimbabwe and beyond.
+              with verified, reviewed workers near you.
             </p>
           </div>
 
@@ -530,11 +529,11 @@ export default function Home() {
                 Why Choose Us
               </span>
               <h2 className="animate-on-scroll text-3xl sm:text-4xl lg:text-5xl font-bold text-pj-slate-900 mb-6 text-balance">
-                Everything you need to scale your team
+                Built for getting real work done
               </h2>
               <p className="animate-on-scroll text-lg text-pj-slate-500 mb-10 max-w-lg">
-                PocketJobs gives you all the tools to find, hire, and manage
-                world-class freelance talent, securely and efficiently.
+                Find a trusted worker for the job in your home or business, and know
+                who is coming before they arrive.
               </p>
 
               <div className="grid sm:grid-cols-2 gap-6">
@@ -734,8 +733,8 @@ export default function Home() {
                 Ready to get started?
               </h2>
               <p className="text-lg text-blue-200 max-w-xl mx-auto mb-10">
-                Join thousands of businesses and freelancers who are already
-                building the future of work on PocketJobs.
+                Post your first job free, or sign up as a worker and start
+                finding work near you today.
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
                 <Button
@@ -745,7 +744,7 @@ export default function Home() {
                   className="bg-white text-pj-blue-700 hover:bg-blue-50 hover:text-pj-blue-800 shadow-lg"
                   id="cta-hire-btn"
                 >
-                  Hire Talent
+                  Get a job done
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
                   </svg>

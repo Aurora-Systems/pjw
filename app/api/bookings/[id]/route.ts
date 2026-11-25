@@ -4,6 +4,7 @@ import { getAuth } from "@/lib/auth";
 import { json, error, preflight, safe } from "@/lib/http";
 import { refundCommission } from "@/lib/wallet";
 import { notify } from "@/lib/notify";
+import { track } from "@/lib/analytics";
 
 const STATUS_LABEL: Record<string, string> = {
   on_the_way: "Your provider is on the way",
@@ -114,8 +115,14 @@ export const PATCH = safe(async (
     const ci = FLOW.indexOf(current);
     const ti = FLOW.indexOf(target);
     if (ci === -1 || ti === -1) return error("Invalid status change.", 400);
-    if (ti !== ci + 1) return error("Status must advance one step at a time.", 409);
-    if (!isProvider) return error("Only the provider can update the job's progress.", 403);
+    // The CUSTOMER may confirm the work is done once the provider has arrived. Before this, only
+    // the provider could complete a job, and reviews unlock on completion, so a provider who did a
+    // bad job could simply never complete it and never be reviewed.
+    const customerCompletes = !isProvider && target === "completed" && (current === "arrived" || current === "in_progress");
+    if (!customerCompletes) {
+      if (ti !== ci + 1) return error("Status must advance one step at a time.", 409);
+      if (!isProvider) return error("Only the provider can update the job's progress.", 403);
+    }
   }
 
   // Conditional on the status we validated against — closes the TOCTOU window where a
@@ -193,6 +200,9 @@ export const PATCH = safe(async (
   // Cancelling before work starts refunds the provider's 10% commission (the job won't happen).
   if (target === "cancelled" && booking.provider_id) {
     await refundCommission(booking.provider_id, id);
+  }
+  if (target === "completed") {
+    track(auth.sub, "job_completed", { booking_id: id, confirmed_by: isProvider ? "provider" : "customer" });
   }
 
   // Notify the counterparty of the status change.

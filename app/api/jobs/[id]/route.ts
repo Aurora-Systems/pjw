@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
 import { json, error, preflight, safe } from "@/lib/http";
+import { publicArea } from "@/lib/publicJob";
 
 export const runtime = "nodejs";
 
@@ -11,10 +12,13 @@ export function OPTIONS() {
 
 /** GET /api/jobs/:id — job detail with its bids (provider info joined). */
 export const GET = safe(async (
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) => {
   const { id } = await params;
+  // Optional auth. Released app builds call this without a token, so it can't be required yet,
+  // but a caller who isn't signed in no longer gets the client's street address or GPS point.
+  const auth = await getAuth(req);
 
   const jobs = await sql`
     SELECT j.*, u.full_name AS customer_name, u.avatar_url AS customer_avatar_url,
@@ -35,7 +39,20 @@ export const GET = safe(async (
     WHERE b.job_id = ${id}
     ORDER BY b.boosted DESC, b.created_at ASC
   `;
-  return json({ job: jobs[0], bids });
+  const job = { ...jobs[0] };
+  const isOwner = !!auth && auth.sub === job.customer_id;
+  if (!auth) {
+    // Anonymous: the town only, never the street or the pin (same rule as the public /j/ page).
+    job.location = publicArea(job.location as string | null);
+    job.lat = null;
+    job.lng = null;
+  } else if (!isOwner) {
+    // Signed-in providers keep the address text they already see in the feed, but only a ~1 km
+    // pin. The hired provider gets the exact point on the booking page.
+    if (job.lat != null) job.lat = Math.round(Number(job.lat) * 100) / 100;
+    if (job.lng != null) job.lng = Math.round(Number(job.lng) * 100) / 100;
+  }
+  return json({ job, bids });
 });
 
 /** PATCH /api/jobs/:id — the poster cancels their job (only while it's still open). */

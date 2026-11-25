@@ -34,9 +34,19 @@ export const GET = safe(async (req: NextRequest) => {
   // Free-text search across the job title, description and trade. Empty string means "no filter".
   const q = req.nextUrl.searchParams.get("q")?.trim() || null;
 
+  // The provider's saved base location, so the feed can show "3 km away" and put nearby jobs first.
+  const base = await sql`SELECT lat, lng FROM provider_profiles WHERE user_id = ${auth.sub}`;
+  const pLat = base[0]?.lat ?? null;
+  const pLng = base[0]?.lng ?? null;
+
   const text = `
     SELECT j.id, j.title, j.category, j.description, j.budget_min, j.budget_max,
            j.when_text, j.location, j.created_at,
+           CASE WHEN $4::float8 IS NOT NULL AND j.lat IS NOT NULL AND j.lng IS NOT NULL THEN
+             round((6371 * acos(least(1, greatest(-1,
+               cos(radians($4::float8)) * cos(radians(j.lat)) * cos(radians(j.lng) - radians($5::float8))
+               + sin(radians($4::float8)) * sin(radians(j.lat))))))::numeric, 1)
+           END AS distance_km,
            j.workers_needed, j.hired_count,
            cu.full_name AS customer_name,
            cu.client_rating AS customer_rating,
@@ -55,9 +65,14 @@ export const GET = safe(async (req: NextRequest) => {
                             OR j.description ILIKE '%' || $3 || '%'
                             OR j.category ILIKE '%' || $3 || '%')
     GROUP BY j.id, cu.full_name, cu.client_rating, cu.client_reviews_count
-    ORDER BY j.created_at DESC
+    -- Jobs within 50 km first (newest first within each group), then everything else.
+    ORDER BY (CASE WHEN $4::float8 IS NOT NULL AND j.lat IS NOT NULL AND j.lng IS NOT NULL THEN
+               6371 * acos(least(1, greatest(-1,
+                 cos(radians($4::float8)) * cos(radians(j.lat)) * cos(radians(j.lng) - radians($5::float8))
+                 + sin(radians($4::float8)) * sin(radians(j.lat))))) END) <= 50 DESC NULLS LAST,
+             j.created_at DESC
     LIMIT 50
   `;
-  const jobs = await sql.query(text, [auth.sub, category, q]);
+  const jobs = await sql.query(text, [auth.sub, category, q, pLat, pLng]);
   return json({ jobs });
 });

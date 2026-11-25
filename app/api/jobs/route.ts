@@ -6,6 +6,19 @@ import { json, error, preflight, safe } from "@/lib/http";
 import { parseBody } from "@/lib/validate";
 import { notify } from "@/lib/notify";
 import { isOurUploadUrl } from "@/lib/r2";
+import { track } from "@/lib/analytics";
+
+/** Job alerts go to workers within this radius first; jobs with no pin fall back to the trade nationwide. */
+const ALERT_RADIUS_KM = 40;
+const ALERT_LIMIT = 40;
+
+/** Great-circle distance (km) between provider pp.lat/lng and ($lat, $lng); NULL when either is missing. */
+const DISTANCE_SQL = (latParam: string, lngParam: string) => `
+  CASE WHEN ${latParam}::float8 IS NOT NULL AND pp.lat IS NOT NULL AND pp.lng IS NOT NULL THEN
+    6371 * acos(least(1, greatest(-1,
+      cos(radians(${latParam}::float8)) * cos(radians(pp.lat)) * cos(radians(pp.lng) - radians(${lngParam}::float8))
+      + sin(radians(${latParam}::float8)) * sin(radians(pp.lat)))))
+  END`;
 
 export const runtime = "nodejs";
 
@@ -60,28 +73,50 @@ export const POST = safe(async (req: NextRequest) => {
   `;
   const job = rows[0];
 
-  // Liquidity loop: tell available, in-category providers (who can take work) about the new job.
+  // Liquidity loop: alert available workers in this trade who can take work, closest first.
+  //  - Only workers with a positive balance (they can't send offers otherwise). Alerting $0 workers
+  //    too is part of the free-first-wins proposal awaiting approval — see POCKETJOBS_AUDIT.md.
+  //  - The trade matches the worker's main trade OR any service they list.
+  //  - With a pin on the job, only workers within ALERT_RADIUS_KM (or with no location saved yet).
+  let notified = 0;
   if (job.category) {
     try {
       const cat = await sql`SELECT name FROM categories WHERE slug = ${job.category}`;
       const catName = String(cat[0]?.name ?? job.category);
-      const providers = await sql`
-        SELECT user_id FROM provider_profiles
-        WHERE primary_category = ${job.category} AND available = true AND balance > 0
-          AND user_id <> ${auth.sub}
-        LIMIT 25
-      `;
+      const providers = await sql.query(
+        `SELECT pp.user_id, ${DISTANCE_SQL("$3", "$4")} AS km
+         FROM provider_profiles pp JOIN users u ON u.id = pp.user_id
+         WHERE pp.available = true AND pp.balance > 0 AND u.deleted_at IS NULL AND pp.user_id <> $1
+           AND (pp.primary_category = $2
+                OR EXISTS (SELECT 1 FROM provider_services s WHERE s.provider_id = pp.user_id AND s.category = $2))
+           AND ($3::float8 IS NULL OR pp.lat IS NULL OR ${DISTANCE_SQL("$3", "$4")} <= $5)
+         ORDER BY km ASC NULLS LAST
+         LIMIT $6`,
+        [auth.sub, job.category, job.lat ?? null, job.lng ?? null, ALERT_RADIUS_KM, ALERT_LIMIT]
+      );
+      notified = providers.length;
       await Promise.all(
-        providers.map((p) =>
-          notify(p.user_id, "jobs", `New ${catName} job`, `"${job.title}". Open PocketJobs to make an offer.`, {
+        providers.map((p) => {
+          const km = p.km == null ? null : Number(p.km);
+          const where = km == null ? "" : km < 1 ? " · under 1 km away" : ` · ${Math.round(km)} km away`;
+          return notify(p.user_id, "jobs", `New ${catName} job${where}`, `"${job.title}". Open PocketJobs to make an offer.`, {
             entity: "open-job",
             id: job.id,
-          })
-        )
+          });
+        })
       );
     } catch (e) {
       console.error("[jobs] fan-out failed:", e);
     }
   }
-  return json({ job }, { status: 201 });
+  track(auth.sub, "job_posted", {
+    job_id: job.id,
+    category: job.category,
+    has_budget: job.budget_min != null || job.budget_max != null,
+    has_photo: Array.isArray(job.photos) && job.photos.length > 0,
+    has_pin: job.lat != null,
+    notified,
+  });
+  // `notified` lets the app say "We've alerted 18 cleaners" instead of a made-up number.
+  return json({ job, notified }, { status: 201 });
 });
