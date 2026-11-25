@@ -126,7 +126,7 @@ export const api = {
 
   myJobs: () => request<{ jobs: Job[] }>("/jobs", { auth: true }),
   postJob: (body: Record<string, unknown>) => request<{ job: Job }>("/jobs", { method: "POST", body, auth: true }),
-  job: (id: string) => request<{ job: Job; bids: Bid[] }>(`/jobs/${id}`),
+  job: (id: string) => request<{ job: Job; bids: Bid[] }>(`/jobs/${id}`, { auth: true }),
   cancelJob: (id: string) =>
     request<{ job: Job }>(`/jobs/${id}`, { method: "PATCH", body: { status: "cancelled" }, auth: true }),
   submitBid: (jobId: string, body: Record<string, unknown>) =>

@@ -27,7 +27,8 @@ export const GET = safe(async (
   const bids = await sql`
     SELECT b.id, b.price, b.start_text, b.message, b.boosted, b.status, b.created_at,
            u.id AS provider_id, u.full_name AS provider_name, u.avatar_url,
-           pp.rating, pp.reviews_count, pp.is_pro, pp.is_top_rated
+           pp.rating, pp.reviews_count, pp.is_pro, pp.is_top_rated,
+           (u.didit_status ILIKE 'approved') AS didit_verified
     FROM bids b
     JOIN users u ON u.id = b.provider_id
     LEFT JOIN provider_profiles pp ON pp.user_id = u.id

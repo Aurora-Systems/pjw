@@ -63,6 +63,8 @@ export const POST = safe(async (req: NextRequest) => {
   // Liquidity loop: tell available, in-category providers (who can take work) about the new job.
   if (job.category) {
     try {
+      const cat = await sql`SELECT name FROM categories WHERE slug = ${job.category}`;
+      const catName = String(cat[0]?.name ?? job.category);
       const providers = await sql`
         SELECT user_id FROM provider_profiles
         WHERE primary_category = ${job.category} AND available = true AND balance > 0
@@ -71,7 +73,7 @@ export const POST = safe(async (req: NextRequest) => {
       `;
       await Promise.all(
         providers.map((p) =>
-          notify(p.user_id, "jobs", "New job near you", `New ${job.category} job: "${job.title}"`, {
+          notify(p.user_id, "jobs", `New ${catName} job`, `"${job.title}". Open PocketJobs to make an offer.`, {
             entity: "open-job",
             id: job.id,
           })

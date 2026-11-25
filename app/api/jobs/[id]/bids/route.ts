@@ -38,11 +38,24 @@ export const POST = safe(async (
   } catch {
     return error("Invalid JSON body");
   }
-  if (body.price == null) return error("price is required");
+  // Validate before any boost fee is taken. A missing, zero, negative or non-numeric price used to
+  // reach the database (a raw SQL error) or show the client a "$0" / "$-5" offer.
+  const price = Number(body.price);
+  if (body.price == null || !Number.isFinite(price) || price <= 0 || price > 1_000_000) {
+    return error("Enter your price as a number greater than $0.");
+  }
+  if (body.start_text != null && String(body.start_text).length > 200) {
+    return error("Keep \"When can you start?\" under 200 characters.");
+  }
+  if (body.message != null && String(body.message).length > 2000) {
+    return error("Your message is too long. Keep it under 2,000 characters.");
+  }
 
   const job = await sql`SELECT id, status, customer_id, title FROM jobs WHERE id = ${id}`;
   if (job.length === 0) return error("Job not found", 404);
   if (job[0].status !== "open") return error("This job is no longer open for offers", 409);
+  // Someone who switched to provider mode could otherwise bid on (and hire themselves for) their own job.
+  if (job[0].customer_id === auth.sub) return error("You can't make an offer on your own job.", 403);
 
   // Boosting a bid costs a fee from the wallet — but only the first time this bid
   // becomes boosted (re-submitting an already-boosted bid is free).
@@ -70,7 +83,7 @@ export const POST = safe(async (
 
   const rows = await sql`
     INSERT INTO bids (job_id, provider_id, price, start_text, message, boosted)
-    VALUES (${id}, ${auth.sub}, ${body.price}, ${body.start_text ?? null}, ${body.message ?? null}, ${body.boosted ?? false})
+    VALUES (${id}, ${auth.sub}, ${price}, ${body.start_text ?? null}, ${body.message ?? null}, ${body.boosted ?? false})
     ON CONFLICT (job_id, provider_id)
     DO UPDATE SET price = EXCLUDED.price, start_text = EXCLUDED.start_text,
                   message = EXCLUDED.message, boosted = EXCLUDED.boosted
@@ -83,7 +96,7 @@ export const POST = safe(async (
       job[0].customer_id,
       "jobs",
       "New offer on your job",
-      `You received a $${Number(body.price).toFixed(2)} offer on "${job[0].title}".`,
+      `You received a $${price.toFixed(2)} offer on "${job[0].title}".`,
       { entity: "job", id }
     );
   }

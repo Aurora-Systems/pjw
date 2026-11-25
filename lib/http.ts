@@ -66,10 +66,9 @@ export function safe<A extends unknown[]>(
       // Lazy import to avoid any import cycle; central error capture (Sentry-ready).
       const { captureError } = await import("@/lib/observability");
       captureError(e, { scope: "api" });
-      return error(
-        e instanceof Error ? e.message : "Something went wrong. Please try again.",
-        500
-      );
+      // The full error is logged above; clients get a human message only. Raw exception text
+      // (SQL errors, constraint names, upstream API responses) must not reach users.
+      return error("Something went wrong on our side. Please try again.", 500);
     }
   };
 }
