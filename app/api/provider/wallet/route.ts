@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
 import { json, error, preflight, safe } from "@/lib/http";
-import { getBalance, TOPUP_PACKAGES, COMMISSION_RATE } from "@/lib/wallet";
+import { TOPUP_PACKAGES, COMMISSION_RATE, FREE_WINS, workEligibility } from "@/lib/wallet";
 
 export const runtime = "nodejs";
 
@@ -26,7 +26,8 @@ export const GET = safe(async (req: NextRequest) => {
   const profile = await sql`SELECT 1 FROM provider_profiles WHERE user_id = ${auth.sub}`;
   if (profile.length === 0) return error("No wallet on this account", 403);
 
-  const balance = await getBalance(auth.sub);
+  const elig = await workEligibility(auth.sub);
+  const balance = elig.balance;
   const transactions = await sql`
     SELECT id, type, amount, balance_after, description, created_at
     FROM wallet_transactions
@@ -43,7 +44,12 @@ export const GET = safe(async (req: NextRequest) => {
 
   return json({
     balance,
-    can_take_work: balance > 0,
+    can_take_work: elig.ok,
+    // Why the provider can't send offers right now (null when they can): "unverified" | "no_balance".
+    work_block: elig.reason,
+    verified: elig.verified,
+    free_wins: FREE_WINS,
+    free_wins_left: elig.free_wins_left,
     commission_rate: COMMISSION_RATE,
     packages: TOPUP_PACKAGES,
     transactions,

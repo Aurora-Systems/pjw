@@ -4,7 +4,8 @@ import { getAuth } from "@/lib/auth";
 import { json, error, preflight, safe } from "@/lib/http";
 import { notify } from "@/lib/notify";
 import { sendEmail, bidAcceptedEmail } from "@/lib/email";
-import { canTakeWork, deductCommission } from "@/lib/wallet";
+import { track } from "@/lib/analytics";
+import { canTakeWork, chargeCommissionOrFree } from "@/lib/wallet";
 
 export const runtime = "nodejs";
 
@@ -108,7 +109,7 @@ export const POST = safe(async (
       RETURNING *
     `;
     // Take the 10% platform commission from the provider's prepaid balance.
-    await deductCommission(bid.provider_id, booking[0].id, Number(bid.price), `Commission — ${bid.job_title}`);
+    await chargeCommissionOrFree(bid.provider_id, booking[0].id, Number(bid.price), String(bid.job_title));
   } catch (e) {
     if (booking?.[0]) await sql`DELETE FROM bookings WHERE id = ${booking[0].id}`;
     await sql`
@@ -159,6 +160,8 @@ export const POST = safe(async (
   } catch (e) {
     console.error("[bid accepted email] failed:", e);
   }
+
+  track(String(auth.sub), "bid_accepted", { job_id: bid.job_id, price: Number(bid.price), hire_index: hired });
 
   return json(
     { booking: booking[0], hired_count: hired, workers_needed: workersNeeded, fully_staffed: full },

@@ -2,7 +2,8 @@ import type { NextRequest } from "next/server";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
 import { json, error, preflight, safe } from "@/lib/http";
-import { chargeWallet, BOOST_BID_FEE } from "@/lib/wallet";
+import { chargeWallet, getBalance, workEligibility, BOOST_BID_FEE, FREE_WINS } from "@/lib/wallet";
+import { track } from "@/lib/analytics";
 import { notify } from "@/lib/notify";
 
 export const runtime = "nodejs";
@@ -20,16 +21,17 @@ export const POST = safe(async (
   if (!auth) return error("Unauthorized", 401);
   if (auth.role !== "provider") return error("Only providers can make offers", 403);
 
-  // Providers must be ID-verified (in-person cash jobs) AND have a positive balance.
-  // Checked explicitly here so the provider gets the right reason to act on.
-  const elig = await sql`
-    SELECT pp.balance, u.id_verified
-    FROM provider_profiles pp JOIN users u ON u.id = pp.user_id
-    WHERE pp.user_id = ${auth.sub}
-  `;
-  if (elig.length === 0) return error("Finish setting up your provider profile first.", 403);
-  if (!elig[0].id_verified) return error("Verify your identity before making offers on jobs.", 403);
-  if (Number(elig[0].balance) <= 0) return error("Top up your PocketJobs balance to make offers on jobs.", 402);
+  // Providers must be ID-verified (in-person cash jobs). A balance is only needed once their
+  // free wins are used up. Checked explicitly so the provider gets the right reason to act on.
+  const elig = await workEligibility(auth.sub);
+  if (!elig.ok) track(auth.sub, "bid_blocked", { reason: elig.reason });
+  if (elig.reason === "no_profile") return error("Finish setting up your provider profile first.", 403);
+  if (elig.reason === "unverified") {
+    return error("Verify your ID to send offers. Clients need to know who is coming to their home. Go to Profile → Verify identity.", 403);
+  }
+  if (elig.reason === "no_balance") {
+    return error(`You've used your ${FREE_WINS} free jobs. Top up your balance in Wallet to keep winning work. PocketJobs only takes its fee when you win.`, 402);
+  }
 
   const { id } = await params;
   let body: { price?: number; start_text?: string; message?: string; boosted?: boolean };
@@ -71,24 +73,35 @@ export const POST = safe(async (
 
   const wantsBoost = body.boosted === true;
   const alreadyBoosted = existing.length > 0 && existing[0].boosted === true;
-  if (wantsBoost && !alreadyBoosted) {
-    const charge = await chargeWallet(auth.sub, BOOST_BID_FEE, "boost", "Boosted offer");
-    if (!charge.ok) {
-      return error(
-        `Not enough wallet balance to boost this offer ($${BOOST_BID_FEE.toFixed(2)}). Send it without boost or top up.`,
-        402
-      );
-    }
+  const needsCharge = wantsBoost && !alreadyBoosted;
+  // Check the balance up front so a provider who can't afford the boost gets the error before
+  // anything is saved (same behaviour as before)...
+  if (needsCharge && (await getBalance(auth.sub)) < BOOST_BID_FEE) {
+    return error(
+      `Not enough wallet balance to boost this offer ($${BOOST_BID_FEE.toFixed(2)}). Send it without boost or top up.`,
+      402
+    );
   }
 
-  const rows = await sql`
+  // ...but only TAKE the fee once the offer is saved. Charging first meant a failed insert kept
+  // the provider's $0.50 with no offer to show for it. A saved offer keeps an earlier boost.
+  let rows = await sql`
     INSERT INTO bids (job_id, provider_id, price, start_text, message, boosted)
-    VALUES (${id}, ${auth.sub}, ${price}, ${body.start_text ?? null}, ${body.message ?? null}, ${body.boosted ?? false})
+    VALUES (${id}, ${auth.sub}, ${price}, ${body.start_text ?? null}, ${body.message ?? null}, ${alreadyBoosted})
     ON CONFLICT (job_id, provider_id)
     DO UPDATE SET price = EXCLUDED.price, start_text = EXCLUDED.start_text,
                   message = EXCLUDED.message, boosted = EXCLUDED.boosted
     RETURNING *
   `;
+  if (needsCharge) {
+    const charge = await chargeWallet(auth.sub, BOOST_BID_FEE, "boost", "Boosted offer");
+    if (charge.ok) {
+      rows = await sql`UPDATE bids SET boosted = true WHERE id = ${rows[0].id} RETURNING *`;
+    } else {
+      // The balance changed between the check and the charge: the offer stands, unboosted.
+      return json({ bid: rows[0], boost_failed: true }, { status: 201 });
+    }
+  }
 
   // Tell the customer about a NEW bid (not a re-submit) so they come look.
   if (existing.length === 0) {
@@ -100,5 +113,6 @@ export const POST = safe(async (
       { entity: "job", id }
     );
   }
+  track(auth.sub, "bid_sent", { job_id: id, price, boosted: rows[0].boosted === true, first_offer_on_job: existing.length === 0 });
   return json({ bid: rows[0] }, { status: 201 });
 });

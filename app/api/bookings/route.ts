@@ -3,7 +3,7 @@ import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
 import { json, error, preflight, safe } from "@/lib/http";
 import { notify } from "@/lib/notify";
-import { canTakeWork, deductCommission } from "@/lib/wallet";
+import { canTakeWork, chargeCommissionOrFree } from "@/lib/wallet";
 
 export const runtime = "nodejs";
 
@@ -105,7 +105,7 @@ export const POST = safe(async (req: NextRequest) => {
   // Commission basis is derived server-side: the larger of the client's stated total and
   // the provider's hourly rate, so a client can't zero out platform revenue by sending total=0.
   const commissionBasis = Math.max(Number(body.total ?? 0), Number(prov[0].hourly_rate ?? 0));
-  await deductCommission(body.provider_id, rows[0].id, commissionBasis, `Commission — ${body.service}`);
+  await chargeCommissionOrFree(body.provider_id, rows[0].id, commissionBasis, String(body.service));
 
   await notify(body.provider_id, "jobs", "New booking", `You have a new booking: ${body.service}`);
 
