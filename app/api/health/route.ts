@@ -1,5 +1,7 @@
 import { sql } from "@/lib/db";
 import { json, error } from "@/lib/http";
+import { isPushConfigured } from "@/lib/push";
+import { isEmailConfigured } from "@/lib/email";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -8,7 +10,15 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     await sql`SELECT 1`;
-    return json({ ok: true, db: "up", commit: process.env.COMMIT_REF || process.env.VERCEL_GIT_COMMIT_SHA || null });
+    return json({
+      ok: true,
+      db: "up",
+      // Open /api/health in a browser to check production is configured to send notifications.
+      push_configured: isPushConfigured(),
+      email_configured: isEmailConfigured(),
+      cron_configured: Boolean(process.env.CRON_SECRET),
+      commit: process.env.COMMIT_REF || process.env.VERCEL_GIT_COMMIT_SHA || null,
+    });
   } catch {
     return error("Database unavailable", 503);
   }
