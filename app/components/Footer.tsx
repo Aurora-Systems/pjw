@@ -6,25 +6,37 @@ const footerColumns = [
   {
     title: "For Clients",
     links: [
-      { label: "How to Hire", href: "/signup" },
-      { label: "Browse Categories", href: "/#categories" },
+      { label: "Hire a Cleaner in Harare", href: "/hire-a-cleaner-harare" },
+      { label: "Hire a Plumber in Harare", href: "/hire-a-plumber-harare" },
+      { label: "Hire a Handyman in Harare", href: "/hire-a-handyman-harare" },
+      { label: "Hire a Gardener in Harare", href: "/hire-a-gardener-harare" },
+      { label: "Hire an Electrician in Harare", href: "/hire-an-electrician-harare" },
+      { label: "Hire a Cleaner in Marondera", href: "/hire-a-cleaner-marondera" },
     ],
   },
   {
     title: "For Freelancers",
     links: [
-      { label: "How to Find Work", href: "/signup" },
-      { label: "Browse Categories", href: "/#categories" },
+      { label: "Jobs in Harare", href: "/jobs-in-harare" },
+      { label: "Jobs in Marondera", href: "/jobs-in-marondera" },
+      { label: "Part-Time Jobs in Harare", href: "/part-time-jobs-harare" },
+      { label: "Odd Jobs in Zimbabwe", href: "/odd-jobs-zimbabwe" },
+      { label: "Gig Work in Zimbabwe", href: "/gig-work-zimbabwe" },
     ],
   },
   {
     title: "Resources",
-    links: [{ label: "Help & Support", href: "/resources/support" }],
+    links: [
+      { label: "Guides", href: "/blog" },
+      { label: "Help & Support", href: "/resources/support" },
+      { label: "TaskRabbit Alternative", href: "/taskrabbit-alternative-zimbabwe" },
+    ],
   },
   {
     title: "Company",
     links: [
       { label: "About Us", href: "/company/about" },
+      { label: "Founder: Amen Ndoro", href: "/founder" },
       { label: "Contact Us", href: "/company/contact" },
     ],
   },
@@ -62,7 +74,7 @@ const socialLinks = [
 
 export default function Footer() {
   return (
-    <footer id="site-footer" className="bg-pj-slate-900 text-white">
+    <footer id="site-footer" className="bg-[#0F172A] text-white">
       {/* Blue gradient accent stripe */}
       <div className="h-1 bg-gradient-to-r from-pj-blue-600 via-pj-sky-500 to-pj-blue-400" />
 
@@ -83,8 +95,8 @@ export default function Footer() {
               </span>
             </Link>
             <p className="text-pj-slate-400 text-sm leading-relaxed mb-6">
-              The world&apos;s work marketplace. Connect with top freelancers
-              and businesses on a platform built for the modern workforce.
+              Zimbabwe&apos;s local marketplace for home services and gig work.
+              Founded in Marondera by Amen Ndoro. Work made simple, opportunities made possible.
             </p>
             {/* Social Links */}
             <div className="flex gap-3">
@@ -134,31 +146,31 @@ export default function Footer() {
 
         {/* Bottom Bar */}
         <div className="border-t border-pj-slate-800 pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
-          <p className="text-xs text-pj-slate-500">
+          <p className="text-xs text-white/70">
             &copy; {new Date().getFullYear()} PocketJobs. All rights reserved.
           </p>
           <div className="flex items-center gap-6">
             <a
               href="/legal/privacy"
-              className="text-xs text-pj-slate-500 hover:text-white transition-colors"
+              className="text-xs text-white/70 hover:text-white transition-colors"
             >
               Privacy Policy
             </a>
             <a
               href="/legal/terms"
-              className="text-xs text-pj-slate-500 hover:text-white transition-colors"
+              className="text-xs text-white/70 hover:text-white transition-colors"
             >
               Terms of Service
             </a>
             <a
               href="/legal/privacy"
-              className="text-xs text-pj-slate-500 hover:text-white transition-colors"
+              className="text-xs text-white/70 hover:text-white transition-colors"
             >
               Cookie Policy
             </a>
             <a
               href="/resources/support"
-              className="text-xs text-pj-slate-500 hover:text-white transition-colors"
+              className="text-xs text-white/70 hover:text-white transition-colors"
             >
               Accessibility
             </a>

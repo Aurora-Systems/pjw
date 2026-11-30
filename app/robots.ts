@@ -1,10 +1,18 @@
 import type { MetadataRoute } from "next";
 
-const BASE = process.env.APP_PUBLIC_URL || "https://pocketjobs.co";
+import { SITE_URL } from "./lib/seo";
+
+/** Public marketing pages are crawlable. Logged-in app screens, the API and auth flows are not. */
+const PRIVATE = [
+  "/api/", "/auth/", "/verify/", "/payment/", "/unsubscribe",
+  "/account", "/admin", "/bookings", "/browse", "/dashboard", "/earnings", "/hiring", "/jobs",
+  "/messages", "/my-bids", "/onboarding", "/post-job", "/profile", "/schedule", "/work",
+];
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [{ userAgent: "*", allow: "/", disallow: ["/app/", "/api/", "/auth/", "/verify/", "/payment/"] }],
-    sitemap: `${BASE}/sitemap.xml`,
+    rules: [{ userAgent: "*", allow: "/", disallow: PRIVATE }],
+    sitemap: `${SITE_URL}/sitemap.xml`,
+    host: SITE_URL,
   };
 }

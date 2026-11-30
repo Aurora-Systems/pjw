@@ -3,6 +3,8 @@ import { Poppins } from "next/font/google";
 import "./globals.css";
 import { THEME_INIT_SCRIPT } from "./lib/theme";
 import AppDownloadPrompt from "./components/AppDownloadPrompt";
+import JsonLd from "./components/seo/JsonLd";
+import { appSchema, graph, organizationSchema, personSchema, SITE_URL, websiteSchema } from "./lib/seo";
 
 // Poppins is self-hosted by next/font at build time (downloaded once, then served from our
 // own origin), so there's no runtime dependency on Google Fonts.
@@ -13,38 +15,44 @@ const poppins = Poppins({
   display: "swap",
 });
 
-const SITE_URL = process.env.APP_PUBLIC_URL || "https://pocketjobs.co";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "PocketJobs — Hire trusted hands, fast",
-    template: "%s · PocketJobs",
+    default: "PocketJobs: Hire Local Help and Find Jobs in Zimbabwe",
+    template: "%s | PocketJobs",
   },
   description:
-    "PocketJobs connects Zimbabweans with verified local service providers — cleaners, plumbers, electricians, movers, tutors and more. Book trusted help near you, pay in cash.",
+    "Hire verified cleaners, plumbers, gardeners and handymen near you in Zimbabwe, or find paid work. Post a job free and pay in cash. Get the app.",
+  applicationName: "PocketJobs",
+  authors: [{ name: "Amen Ndoro", url: `${SITE_URL}/founder` }],
+  creator: "Amen Ndoro",
   keywords: [
-    "services Zimbabwe",
-    "hire near me Harare",
-    "cleaners plumbers electricians",
-    "handyman Zimbabwe",
-    "gig work Zimbabwe",
     "PocketJobs",
+    "Pocket Jobs",
+    "jobs in Zimbabwe",
+    "Harare jobs",
+    "hire a cleaner Harare",
+    "hire a plumber Harare",
+    "gig work Zimbabwe",
+    "odd jobs Zimbabwe",
   ],
   openGraph: {
-    title: "PocketJobs — Hire trusted hands, fast",
-    description:
-      "Find verified local service providers across Zimbabwe. Book trusted help near you, pay in cash.",
+    title: "PocketJobs: Hire Local Help and Find Jobs in Zimbabwe",
+    description: "Find verified local service providers across Zimbabwe, or find paid work near you. Post free, pay in cash.",
     url: SITE_URL,
     siteName: "PocketJobs",
     type: "website",
     locale: "en_ZW",
+    images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "PocketJobs: hire trusted local help across Zimbabwe" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "PocketJobs — Hire trusted hands, fast",
-    description: "Find verified local service providers across Zimbabwe. Book trusted help near you.",
+    title: "PocketJobs: Hire Local Help and Find Jobs in Zimbabwe",
+    description: "Find verified local service providers across Zimbabwe. Post free, pay in cash.",
+    images: ["/og.jpg"],
   },
+  other: { "apple-itunes-app": "app-id=6791999235" },
 };
 
 export default function RootLayout({
@@ -58,6 +66,7 @@ export default function RootLayout({
     <html lang="en" className={`${poppins.variable} h-full`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <JsonLd data={graph(organizationSchema(), websiteSchema(), appSchema(), personSchema())} />
       </head>
       <body className="min-h-full flex flex-col font-sans antialiased">
         {children}
