@@ -302,6 +302,13 @@ body {
 [data-pj-theme="dark"] .bg-red-50 { background-color: #3A1113; }
 [data-pj-theme="dark"] .text-red-600 { color: #F87171; }
 [data-pj-theme="dark"] .text-red-700 { color: #FCA5A5; }
+[data-pj-theme="dark"] .border-red-200 { border-color: #5C1D20; }
+[data-pj-theme="dark"] .border-red-300 { border-color: #7A2A2E; }
+[data-pj-theme="dark"] .border-emerald-200 { border-color: #0F4A38; }
+[data-pj-theme="dark"] .text-emerald-800 { color: #A7F3D0; }
+[data-pj-theme="dark"] .text-amber-900 { color: #FEF3C7; }
+[data-pj-theme="dark"] .bg-blue-50 { background-color: var(--pj-blue-50); }
+[data-pj-theme="dark"] .border-blue-200 { border-color: var(--pj-blue-200); }
 
 /* The marketing glass nav is white-tinted; inside the app it would glow. */
 [data-pj-theme="dark"] .glass-solid {

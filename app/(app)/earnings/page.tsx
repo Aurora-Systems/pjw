@@ -51,7 +51,7 @@ export default function WalletPage() {
               : `Top up to keep winning jobs. PocketJobs takes ${ratePct}% per job from this balance.`}
         </p>
         {freeLeft > 0 && (
-          <div className="mt-3 rounded-xl bg-blue-50 border border-blue-200 text-pj-slate-800 text-sm px-4 py-3">
+          <div className="mt-3 rounded-xl bg-pj-blue-50 border border-pj-blue-200 text-pj-slate-800 text-sm px-4 py-3">
             <strong>{freeLeft === 1 ? "Your next job is fee-free." : `Your next ${freeLeft} jobs are fee-free.`}</strong>{" "}
             No balance needed yet. Send offers now.
           </div>
