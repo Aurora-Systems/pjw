@@ -1,21 +1,26 @@
 import type { MetadataRoute } from "next";
 
-const BASE = process.env.APP_PUBLIC_URL || "https://pocketjobs.co";
+import { guides, landings } from "./lib/landing";
+import { SITE_URL } from "./lib/seo";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const routes = [
-    "",
-    "/login",
-    "/signup",
-    "/legal/privacy",
-    "/legal/terms",
-    "/company/about",
-    "/company/contact",
-    "/resources/support",
+  const now = new Date();
+  const page = (path: string, priority: number, changeFrequency: "weekly" | "monthly" = "monthly") => ({
+    url: `${SITE_URL}${path}`,
+    lastModified: now,
+    changeFrequency,
+    priority,
+  });
+  return [
+    page("", 1, "weekly"),
+    ...landings.map((l) => page(`/${l.slug}`, 0.9, "weekly")),
+    page("/founder", 0.8),
+    page("/company/about", 0.7),
+    page("/blog", 0.7, "weekly"),
+    ...guides.map((g) => page(`/blog/${g.slug}`, 0.7)),
+    page("/company/contact", 0.5),
+    page("/resources/support", 0.5),
+    page("/legal/privacy", 0.3),
+    page("/legal/terms", 0.3),
   ];
-  return routes.map((r) => ({
-    url: `${BASE}${r}`,
-    changeFrequency: "weekly" as const,
-    priority: r === "" ? 1 : 0.6,
-  }));
 }

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import LegalDoc, { type Block } from "../../components/LegalDoc";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy · PocketJobs",
+  title: "Privacy Policy",
+  alternates: { canonical: "/legal/privacy" },
   description: "How PocketJobs collects, uses, stores, shares, protects, and deletes your personal information.",
 };
 

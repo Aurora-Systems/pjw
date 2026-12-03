@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import LegalDoc, { type Block } from "../../components/LegalDoc";
 
 export const metadata: Metadata = {
-  title: "Terms & Conditions · PocketJobs",
+  title: "Terms & Conditions",
+  alternates: { canonical: "/legal/terms" },
   description: "The Terms and Conditions of Use governing your use of the PocketJobs platform.",
 };
 
