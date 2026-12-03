@@ -1,5 +1,6 @@
 import { sql } from "@/lib/db";
 import { notify } from "@/lib/notify";
+import { track } from "@/lib/analytics";
 
 /**
  * Provider prepaid-wallet model.
@@ -14,6 +15,14 @@ export const COMMISSION_RATE = 0.1; // 10%
 
 /** Fixed top-up packages (USD). The amount is validated server-side against this list. */
 export const TOPUP_PACKAGES = [5, 10, 20, 50];
+
+/**
+ * New providers get their first FREE_WINS jobs with no commission, and never need a balance to
+ * send offers or win those jobs. Asking a worker to prepay before they had ever won anything was
+ * the main reason new providers never sent a first offer. A "win" is any booking that was not
+ * cancelled, so a cancelled job hands its free slot back.
+ */
+export const FREE_WINS = 3;
 
 /** Fee (USD) to boost a single bid to the top of a job's responses. */
 export const BOOST_BID_FEE = 0.5;
@@ -32,21 +41,71 @@ export async function getBalance(providerId: string): Promise<number> {
   return r.length ? Number(r[0].balance) : 0;
 }
 
+/** How many commission-free wins the provider has left (bookings that weren't cancelled count). */
+export async function freeWinsLeft(providerId: string, excludeBookingId?: string | null): Promise<number> {
+  const rows = await sql`
+    SELECT COUNT(*)::int AS n FROM bookings
+    WHERE provider_id = ${providerId} AND status <> 'cancelled'
+      AND (${excludeBookingId ?? null}::uuid IS NULL OR id <> ${excludeBookingId ?? null}::uuid)
+  `;
+  return Math.max(0, FREE_WINS - Number(rows[0]?.n ?? 0));
+}
+
+export type WorkBlock = "no_profile" | "unverified" | "no_balance";
+
 /**
- * True if the provider can take new work. Because jobs are in-person, cash, and often in
- * people's homes, a provider must (1) be ID-verified and (2) have a strictly positive
- * wallet balance. Verification is always required — it is not an operator toggle.
+ * Whether the provider may send offers / be hired, and why not. Because jobs are in-person,
+ * cash, and often in people's homes, ID verification is always required. A balance is only
+ * required once the free wins are used up.
  */
-export async function canTakeWork(providerId: string): Promise<boolean> {
+export async function workEligibility(providerId: string): Promise<{
+  ok: boolean;
+  reason: WorkBlock | null;
+  verified: boolean;
+  balance: number;
+  free_wins_left: number;
+}> {
   const rows = await sql`
     SELECT pp.balance, u.id_verified
     FROM provider_profiles pp JOIN users u ON u.id = pp.user_id
     WHERE pp.user_id = ${providerId}
   `;
-  if (rows.length === 0) return false;
-  if (!rows[0].id_verified) return false;
-  if (Number(rows[0].balance) <= 0) return false;
-  return true;
+  if (rows.length === 0) return { ok: false, reason: "no_profile", verified: false, balance: 0, free_wins_left: 0 };
+  const verified = rows[0].id_verified === true;
+  const balance = Number(rows[0].balance);
+  const free = await freeWinsLeft(providerId);
+  const reason: WorkBlock | null = !verified ? "unverified" : balance > 0 || free > 0 ? null : "no_balance";
+  return { ok: reason === null, reason, verified, balance, free_wins_left: free };
+}
+
+/** True if the provider can take new work (see workEligibility). */
+export async function canTakeWork(providerId: string): Promise<boolean> {
+  return (await workEligibility(providerId)).ok;
+}
+
+/**
+ * Charge the commission for a new booking, or record it as one of the provider's free wins.
+ * A free win writes a $0 'commission' ledger row so the provider sees it in their activity and the
+ * per-booking idempotency (and any later refund) behaves exactly as for a paid one.
+ */
+export async function chargeCommissionOrFree(
+  providerId: string,
+  bookingId: string,
+  jobTotal: number | null | undefined,
+  label: string
+): Promise<{ free: boolean; balance: number }> {
+  const left = await freeWinsLeft(providerId, bookingId);
+  if (left > 0) {
+    const used = FREE_WINS - left + 1;
+    await sql`
+      INSERT INTO wallet_transactions (provider_id, type, amount, balance_after, booking_id, description)
+      SELECT ${providerId}, 'commission', 0, pp.balance, ${bookingId}, ${`Free job ${used} of ${FREE_WINS}, no fee — ${label}`}
+      FROM provider_profiles pp WHERE pp.user_id = ${providerId}
+      ON CONFLICT (booking_id, type) WHERE booking_id IS NOT NULL DO NOTHING
+    `;
+    return { free: true, balance: await getBalance(providerId) };
+  }
+  return { free: false, balance: await deductCommission(providerId, bookingId, jobTotal, `Commission — ${label}`) };
 }
 
 /** Commission charged for a job of the given value (10%, rounded to cents). */
@@ -193,6 +252,7 @@ export async function creditTopup(providerId: string, amount: number, reference:
   if (credited.length === 0) return; // already credited (or no such provider)
   // Stamp the running balance onto the ledger row (cosmetic; money is already correct).
   await sql`UPDATE wallet_transactions SET balance_after = ${Number(credited[0].balance)} WHERE reference = ${reference}`;
+  void track(providerId, "topup_paid", { amount: amt });
   await notify(
     providerId,
     "payments",

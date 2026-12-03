@@ -73,9 +73,9 @@ export const POST = safe(async (req: NextRequest) => {
   `;
   const job = rows[0];
 
-  // Liquidity loop: alert available workers in this trade who can take work, closest first.
-  //  - Only workers with a positive balance (they can't send offers otherwise). Alerting $0 workers
-  //    too is part of the free-first-wins proposal awaiting approval — see POCKETJOBS_AUDIT.md.
+  // Liquidity loop: alert available workers in this trade, closest first.
+  //  - EVERY available worker qualifies, whatever their balance. Alerting only funded workers meant
+  //    new workers (who all start at $0) never saw demand, so they never had a reason to top up.
   //  - The trade matches the worker's main trade OR any service they list.
   //  - With a pin on the job, only workers within ALERT_RADIUS_KM (or with no location saved yet).
   let notified = 0;
@@ -86,7 +86,7 @@ export const POST = safe(async (req: NextRequest) => {
       const providers = await sql.query(
         `SELECT pp.user_id, ${DISTANCE_SQL("$3", "$4")} AS km
          FROM provider_profiles pp JOIN users u ON u.id = pp.user_id
-         WHERE pp.available = true AND pp.balance > 0 AND u.deleted_at IS NULL AND pp.user_id <> $1
+         WHERE pp.available = true AND u.deleted_at IS NULL AND pp.user_id <> $1
            AND (pp.primary_category = $2
                 OR EXISTS (SELECT 1 FROM provider_services s WHERE s.provider_id = pp.user_id AND s.category = $2))
            AND ($3::float8 IS NULL OR pp.lat IS NULL OR ${DISTANCE_SQL("$3", "$4")} <= $5)

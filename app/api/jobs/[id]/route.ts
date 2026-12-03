@@ -37,7 +37,8 @@ export const GET = safe(async (
     JOIN users u ON u.id = b.provider_id
     LEFT JOIN provider_profiles pp ON pp.user_id = u.id
     WHERE b.job_id = ${id}
-    ORDER BY b.boosted DESC, b.created_at ASC
+    -- A boost is sold as "appears at top for 1 hour", so it only lifts the offer for that hour.
+    ORDER BY (b.boosted AND b.created_at > now() - interval '1 hour') DESC, b.created_at ASC
   `;
   const job = { ...jobs[0] };
   const isOwner = !!auth && auth.sub === job.customer_id;

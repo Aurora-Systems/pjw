@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { sql } from "@/lib/db";
 import { json, error, safe } from "@/lib/http";
 import { notify } from "@/lib/notify";
+import { FREE_WINS } from "@/lib/wallet";
 
 export const runtime = "nodejs";
 
@@ -157,7 +158,8 @@ async function run(req: NextRequest) {
   // ── Worker: new jobs near you (morning + lunchtime) ─────────────────────────
   if (hour === 8 || hour === 13) {
     const rows = await q(
-      `SELECT pp.user_id, pp.balance, COALESCE(c.name, pp.primary_category) AS trade, COUNT(DISTINCT j.id)::int AS n
+      `SELECT pp.user_id, pp.balance, COALESCE(c.name, pp.primary_category) AS trade, COUNT(DISTINCT j.id)::int AS n,
+              (SELECT COUNT(*) FROM bookings bk WHERE bk.provider_id = pp.user_id AND bk.status <> 'cancelled')::int AS wins
        FROM provider_profiles pp
        JOIN users u ON u.id = pp.user_id
        LEFT JOIN categories c ON c.slug = pp.primary_category
@@ -178,14 +180,18 @@ async function run(req: NextRequest) {
     result.jobs_digest = await send(rows, (r) => {
       const n = Number(r.n);
       const trade = r.trade ? `${r.trade} ` : "";
-      const funded = Number(r.balance) > 0;
+      // Offers are free; a balance is needed only after the first FREE_WINS jobs (lib/wallet.ts).
+      const freeLeft = Math.max(0, FREE_WINS - Number(r.wins ?? 0));
+      const canBid = Number(r.balance) > 0 || freeLeft > 0;
       return [
         "jobs",
         `${n} new ${trade}${n === 1 ? "job" : "jobs"} near you`,
-        funded
-          ? "Send an offer now. The first good offer often wins the job."
-          : "Top up your wallet to start sending offers. The first good offer often wins the job.",
-        { entity: funded ? "jobs-feed" : "wallet", nudge: "jobs_digest" },
+        !canBid
+          ? "Top up your wallet to keep winning work. The first good offer often wins the job."
+          : freeLeft > 0
+            ? `Send an offer now, it's free. Your next ${freeLeft === 1 ? "job has" : `${freeLeft} jobs have`} no PocketJobs fee.`
+            : "Send an offer now. The first good offer often wins the job.",
+        { entity: canBid ? "jobs-feed" : "wallet", nudge: "jobs_digest" },
       ];
     });
   }

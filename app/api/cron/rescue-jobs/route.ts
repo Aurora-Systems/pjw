@@ -49,7 +49,7 @@ async function run(req: NextRequest) {
     if (j.category) {
       const providers = await sql`
         SELECT pp.user_id FROM provider_profiles pp JOIN users u ON u.id = pp.user_id
-        WHERE pp.available = true AND pp.balance > 0 AND u.deleted_at IS NULL AND pp.user_id <> ${j.customer_id}
+        WHERE pp.available = true AND u.deleted_at IS NULL AND pp.user_id <> ${j.customer_id}
           AND (pp.primary_category = ${j.category}
                OR EXISTS (SELECT 1 FROM provider_services s WHERE s.provider_id = pp.user_id AND s.category = ${j.category}))
           AND NOT EXISTS (

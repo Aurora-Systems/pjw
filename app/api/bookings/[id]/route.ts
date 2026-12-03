@@ -197,8 +197,10 @@ export const PATCH = safe(async (
     `;
   }
 
-  // Cancelling before work starts refunds the provider's 10% commission (the job won't happen).
-  if (target === "cancelled" && booking.provider_id) {
+  // Cancelling before the provider reaches the client refunds the 10% commission (the job won't
+  // happen). Once they have ARRIVED the commission stays: refunding it then let a provider and
+  // client meet, "cancel" in the app and settle in cash, which left the platform with nothing.
+  if (target === "cancelled" && booking.provider_id && (current === "confirmed" || current === "on_the_way")) {
     await refundCommission(booking.provider_id, id);
   }
   if (target === "completed") {
