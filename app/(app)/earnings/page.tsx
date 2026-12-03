@@ -19,6 +19,8 @@ export default function WalletPage() {
 
   const ratePct = Math.round(data.commission_rate * 100);
   const positive = data.balance > 0;
+  const freeLeft = data.free_wins_left ?? 0;
+  const canWork = positive || freeLeft > 0;
 
   const topup = async (amount: number) => {
     setErr(null);
@@ -34,21 +36,29 @@ export default function WalletPage() {
 
   return (
     <>
-      <PageHeader title="Wallet" subtitle="Top up to take jobs. PocketJobs takes a commission per job from your balance." />
+      <PageHeader title="Wallet" subtitle="Offers are free and your first 3 jobs have no fee. After that, PocketJobs takes a commission per job you win from your balance." />
 
       <Card className="mb-6">
         <div className="text-xs uppercase tracking-wide text-pj-slate-400">Balance</div>
-        <div className={`text-4xl font-extrabold ${positive ? "text-pj-slate-900" : "text-red-600"}`}>
+        <div className={`text-4xl font-extrabold ${canWork ? "text-pj-slate-900" : "text-red-600"}`}>
           ${data.balance.toFixed(2)}
         </div>
         <p className="text-sm text-pj-slate-500 mt-1">
-          {positive
-            ? `You can accept jobs. PocketJobs takes ${ratePct}% per job from this balance.`
-            : `Top up to start accepting jobs. PocketJobs takes ${ratePct}% per job from this balance.`}
+          {freeLeft > 0
+            ? `Sending offers is free. After your free jobs, PocketJobs takes ${ratePct}% per job you win from this balance.`
+            : positive
+              ? `You can accept jobs. PocketJobs takes ${ratePct}% per job from this balance.`
+              : `Top up to keep winning jobs. PocketJobs takes ${ratePct}% per job from this balance.`}
         </p>
-        {!positive && (
+        {freeLeft > 0 && (
+          <div className="mt-3 rounded-xl bg-blue-50 border border-blue-200 text-pj-slate-800 text-sm px-4 py-3">
+            <strong>{freeLeft === 1 ? "Your next job is fee-free." : `Your next ${freeLeft} jobs are fee-free.`}</strong>{" "}
+            No balance needed yet. Send offers now.
+          </div>
+        )}
+        {!canWork && (
           <div className="mt-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-3">
-            Your balance is {data.balance < 0 ? "negative" : "empty"}. Add funds to make offers and accept jobs.
+            Your free jobs are used up and your balance is {data.balance < 0 ? "negative" : "empty"}. Add funds to keep winning jobs.
           </div>
         )}
       </Card>

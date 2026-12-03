@@ -250,6 +250,10 @@ export interface WalletTxn {
 export interface Wallet {
   balance: number;
   can_take_work: boolean;
+  work_block?: "no_profile" | "unverified" | "no_balance" | null;
+  verified?: boolean;
+  free_wins?: number;
+  free_wins_left?: number;
   commission_rate: number;
   packages: number[];
   transactions: WalletTxn[];
