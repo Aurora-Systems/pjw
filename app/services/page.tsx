@@ -8,7 +8,7 @@ import { breadcrumbSchema, graph, SITE_URL } from "../lib/seo";
 
 const title = "Hire Local Services in Zimbabwe | All Services | PocketJobs";
 const description =
-  "Cleaners, plumbers, electricians, gardeners, movers, builders and more in Harare, Bulawayo and across Zimbabwe. ID-verified workers, free to post, pay cash.";
+  "Cleaners, plumbers, electricians, gardeners, movers, builders and more in Harare, Bulawayo and across Zimbabwe. Reviewed local workers, free to post, pay cash.";
 
 export const metadata: Metadata = {
   title: { absolute: title },

@@ -142,8 +142,8 @@ const steps = [
 
 const features = [
   {
-    title: "ID-verified workers",
-    description: "Workers must verify their ID before they can take a job. Look for the shield on their profile.",
+    title: "Know who is coming",
+    description: "Workers can verify their ID with an official check. Look for the Verified shield on their profile.",
   },
   {
     title: "No fees for clients",
@@ -341,7 +341,7 @@ export default function Home() {
 
             {/* Subheadline */}
             <p className="text-lg sm:text-xl text-white/90 max-w-2xl mx-auto mb-10 leading-relaxed animate-fade-in text-balance drop-shadow-[0_1px_10px_rgba(0,0,0,0.7)]">
-              Cleaners, plumbers, gardeners and handymen near you, ID verified. Post a job
+              Cleaners, plumbers, gardeners and handymen near you, with reviews and ID checks. Post a job
               for free, compare offers, and pay in cash when the work is done. Built
               in Marondera for all of Zimbabwe.
             </p>

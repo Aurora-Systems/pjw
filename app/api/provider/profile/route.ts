@@ -2,6 +2,8 @@ import type { NextRequest } from "next/server";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
 import { json, error, preflight, safe } from "@/lib/http";
+import { clientIp } from "@/lib/ratelimit";
+import { autoApproveProvider } from "@/lib/autoApprove";
 
 export const runtime = "nodejs";
 
@@ -66,7 +68,17 @@ export const PATCH = safe(async (req: NextRequest) => {
     if (body.city) {
       await sql`UPDATE users SET city = ${body.city} WHERE id = ${auth.sub}`;
     }
-    return json({ profile: rows[0] });
+    // Finishing onboarding: clean sign-ups are cleared to work straight away; flagged ones wait for
+    // an admin (lib/autoApprove.ts). The reasons are never sent to the user, only shown to admins.
+    let approved: boolean | undefined;
+    if (body.onboarded === true) {
+      try {
+        approved = (await autoApproveProvider(auth.sub, clientIp(req))).approved;
+      } catch (e) {
+        console.error("[auto-approve] failed:", e);
+      }
+    }
+    return json({ profile: rows[0], approved });
   } catch (e) {
     // Return a CORS'd JSON error so the client shows the real cause, not "network error".
     return error(e instanceof Error ? e.message : "Could not update profile", 500);

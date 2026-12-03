@@ -34,7 +34,7 @@ const HOW_HIRE: Section = {
 const HOW_WORK: Section = {
   h2: "How earning works on PocketJobs",
   body: [
-    "Sign up, choose the services you offer and verify your ID. Every provider must be ID verified before they can send offers, which is why clients trust them. You browse jobs posted near you and send offers on the ones you want.",
+    "Sign up, choose the services you offer and verify your ID. New sign-ups are checked before they can send offers, and verifying your ID earns the Verified badge that clients look for. You browse jobs posted near you and send offers on the ones you want.",
     "Clients pay you directly in cash when the job is done. When you take a job, PocketJobs deducts a 10% commission from your prepaid wallet. You top up the wallet before you bid, so there are no surprise deductions from your cash.",
   ],
 };
@@ -77,7 +77,7 @@ export const landings: Landing[] = [
     ],
     faqs: [
       { q: "How do I hire a cleaner in Harare?", a: "Post a free cleaning job on PocketJobs with your area and the day you need. Cleaners near you send offers. Compare reviews, chat, and choose one. You pay them in cash when the work is done." },
-      { q: "Are PocketJobs cleaners vetted?", a: "Every provider must verify their ID before they can send offers, and every job leaves a rating and review, so you can see how a cleaner has worked for other people before you hire." },
+      { q: "Are PocketJobs cleaners vetted?", a: "Providers can verify their ID to earn the Verified badge, and every job leaves a rating and review, so you can see how a cleaner has worked for other people before you hire." },
       { q: "Do I pay PocketJobs a fee?", a: "No. Posting a job is free and you pay the cleaner directly. PocketJobs charges clients nothing on the job." },
     ],
     related: [

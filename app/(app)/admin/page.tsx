@@ -197,8 +197,9 @@ function VerificationsTab({
   return (
     <>
       <p className="text-sm text-pj-slate-500 mb-4 max-w-2xl">
-        Approving here grants the <strong className="text-pj-slate-700">permission to work</strong> — it lets someone
-        make offers. It is not the public Verified badge, which only a completed Didit ID check earns.
+        New workers are approved automatically when they finish their profile. Only sign-ups the risk check
+        flags wait here, with the reasons shown. Approving grants the <strong className="text-pj-slate-700">permission to work</strong>;
+        it is not the public Verified badge, which only a completed Didit ID check earns.
       </p>
 
       {err && (
@@ -219,6 +220,15 @@ function VerificationsTab({
                   <div className="text-sm text-pj-slate-500">
                     {p.primary_category ?? "provider"} · {p.email}
                   </div>
+                  {p.flags && p.flags.length > 0 ? (
+                    <ul className="mt-2 flex flex-wrap gap-1.5">
+                      {p.flags.map((f) => (
+                        <li key={f} className="text-xs font-semibold rounded-full bg-red-50 text-red-700 px-2.5 py-1">{f}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <div className="mt-2 text-xs text-pj-slate-500">Nothing suspicious found. Waiting because they joined before automatic approval.</div>
+                  )}
                 </div>
                 <div className="flex gap-2">
                   <Button size="sm" variant="outline" disabled={busy === p.id} onClick={() => setRejecting(p)}>

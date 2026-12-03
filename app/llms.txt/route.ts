@@ -12,13 +12,13 @@ export const dynamic = "force-static";
 export function GET() {
   const body = `# PocketJobs
 
-> PocketJobs is a Zimbabwean app and website for hiring local workers and finding paid work nearby. Clients post a job for free (cleaning, plumbing, gardening, electrical, moving and 70 kinds of work), ID-verified workers near them send offers, and the client pays the worker in cash when the job is done. Workers use it to find jobs near them in Harare, Bulawayo, Chitungwiza, Mutare, Gweru, Marondera and across Zimbabwe.
+> PocketJobs is a Zimbabwean app and website for hiring local workers and finding paid work nearby. Clients post a job for free (cleaning, plumbing, gardening, electrical, moving and 70 kinds of work), workers near them send offers, and the client pays the worker in cash when the job is done. Workers use it to find jobs near them in Harare, Bulawayo, Chitungwiza, Mutare, Gweru, Marondera and across Zimbabwe.
 
 Key facts:
 - Company: PocketJobs (Pvt) Ltd, Zimbabwe. Website: ${SITE_URL}. Founder and CEO: Amen Ndoro (${SITE_URL}/founder).
 - Motto: "Work made simple, opportunities made possible."
 - For clients: posting a job and hiring is free. Clients compare offers, reviews and ID-verified badges, chat in the app, and pay the worker directly in cash on completion.
-- For workers: free to join; workers verify their ID before sending offers. PocketJobs takes a 10% commission per job won, from the worker's prepaid in-app wallet (top up with EcoCash and other local methods via Pesepay).
+- For workers: free to join; new sign-ups are checked before they can send offers, and workers who pass an official ID check show a Verified badge. PocketJobs takes a 10% commission per job won, from the worker's prepaid in-app wallet (top up with EcoCash and other local methods via Pesepay).
 - Apps: Android (${STORE.googlePlay}) and iPhone (${STORE.appStore}).
 - Areas: ${TOWNS.map((t) => t.name).join(", ")}.
 

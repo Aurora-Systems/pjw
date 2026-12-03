@@ -315,6 +315,9 @@ export const api = {
    */
   adminUpdateUser: (id: string, body: { id_verified?: boolean; role?: UserRole; reason?: string }) =>
     request<{ user: AdminUserPatched }>(`/admin/users/${id}`, { method: "PATCH", body, auth: true }),
+  /** Contact one user: email (support template) and/or an in-app notification with a push. */
+  adminMessageUser: (id: string, body: { subject?: string; message: string; email?: boolean; app?: boolean }) =>
+    request<{ ok: boolean; emailed: boolean; in_app: boolean; email_on_file: boolean }>(`/admin/users/${id}/message`, { method: "POST", body, auth: true }),
   /** Ban (soft delete + revoke every session) or reinstate. */
   adminBanUser: (id: string, ban: boolean, reason?: string) =>
     request<{ ok: boolean; banned: boolean }>(`/admin/users/${id}/ban`, {

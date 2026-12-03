@@ -34,7 +34,14 @@ const ROLE_OPTIONS = ["", "customer", "provider", "corporate", "admin"];
 
 type Dialog =
   | { kind: "gate"; user: AdminUser; next: boolean }
-  | { kind: "ban"; user: AdminUser; next: boolean };
+  | { kind: "ban"; user: AdminUser; next: boolean }
+  | { kind: "message"; user: AdminUser };
+
+/** wa.me wants the number in international form without "+" (Zimbabwe local 07… becomes 2637…). */
+const waNumber = (phone: string) => {
+  const d = phone.replace(/\D/g, "");
+  return d.startsWith("0") ? `263${d.slice(1)}` : d;
+};
 
 export default function UsersTab({ onOpenWallet }: { onOpenWallet: (user: AdminUser) => void }) {
   const [q, setQ] = useState("");
@@ -97,6 +104,20 @@ export default function UsersTab({ onOpenWallet }: { onOpenWallet: (user: AdminU
     patchRow(user.id, { id_verified: res.user.id_verified });
   };
 
+  const [sent, setSent] = useState<string | null>(null);
+  const sendMessage = async (user: AdminUser, text: string) => {
+    // An optional first line "Subject: …" becomes the email subject; the rest is the message.
+    const m = text.match(/^\s*subject:\s*(.+)\n+([\s\S]+)$/i);
+    const res = await api.adminMessageUser(user.id, { subject: m?.[1]?.trim(), message: (m?.[2] ?? text).trim(), email: true, app: true });
+    setSent(
+      res.emailed
+        ? `Sent to ${user.full_name} by email and in the app.`
+        : res.email_on_file
+          ? `Sent to ${user.full_name} in the app. The email could not be sent (check the email settings).`
+          : `Sent to ${user.full_name} in the app (no email on file).`
+    );
+    setTimeout(() => setSent(null), 6000);
+  };
   const setBanned = async (user: AdminUser, next: boolean, reason: string) => {
     await api.adminBanUser(user.id, next, reason || undefined);
     patchRow(user.id, { banned: next });
@@ -158,6 +179,12 @@ export default function UsersTab({ onOpenWallet }: { onOpenWallet: (user: AdminU
                         <div className="text-xs text-pj-slate-500 truncate max-w-[220px]">
                           {u.email || u.phone || "no contact on file"}
                         </div>
+                        {u.phone && (
+                          <div className="text-xs flex gap-3 mt-0.5">
+                            <a className="text-pj-blue-600 font-semibold hover:underline" href={`https://wa.me/${waNumber(u.phone)}`} target="_blank" rel="noreferrer">WhatsApp</a>
+                            <a className="text-pj-blue-600 font-semibold hover:underline" href={`tel:${u.phone}`}>Call {u.phone}</a>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </Td>
@@ -177,6 +204,9 @@ export default function UsersTab({ onOpenWallet }: { onOpenWallet: (user: AdminU
                   </Td>
                   <Td className="text-right whitespace-nowrap">
                     <div className="inline-flex gap-2">
+                      <Button size="sm" variant="secondary" onClick={() => setDialog({ kind: "message", user: u })}>
+                        Message
+                      </Button>
                       {!u.banned && (
                         <Button
                           size="sm"
@@ -235,6 +265,28 @@ export default function UsersTab({ onOpenWallet }: { onOpenWallet: (user: AdminU
         </ConfirmDialog>
       )}
 
+      {sent && (
+        <div role="status" className="fixed bottom-6 right-6 z-50 rounded-xl bg-pj-slate-900 text-white px-4 py-3 text-sm shadow-lg">{sent}</div>
+      )}
+      {dialog?.kind === "message" && (
+        <ConfirmDialog
+          title={`Message ${dialog.user.full_name}`}
+          confirmLabel="Send message"
+          reasonRequired
+          reasonLabel="Message"
+          reasonHint="Goes by email and as an in-app notification with a push. Recorded on the audit trail."
+          reasonMaxLength={5000}
+          reasonRows={7}
+          reasonPlaceholder={"Subject: About your job post\n\nHi, …"}
+          onClose={() => setDialog(null)}
+          onConfirm={(text) => sendMessage(dialog.user, text)}
+        >
+          <p>
+            {dialog.user.email ? <>Email: <strong>{dialog.user.email}</strong>. </> : <>No email on file, so this goes in the app only. </>}
+            Start with a line <strong>Subject: …</strong> to set the email subject.
+          </p>
+        </ConfirmDialog>
+      )}
       {dialog?.kind === "ban" && (
         <ConfirmDialog
           title={dialog.next ? `Ban ${dialog.user.full_name}?` : `Reinstate ${dialog.user.full_name}?`}

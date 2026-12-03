@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const s = serviceByKey(sk);
   if (!s) return {};
   const title = `${titleCase(s.plural)} in Zimbabwe | Verified, Near You | PocketJobs`.slice(0, 70);
-  const description = `Hire ID-verified ${s.plural} in Harare, Bulawayo, Chitungwiza, Mutare, Gweru and across Zimbabwe. Post free, compare offers, pay cash when done.`.slice(0, 158);
+  const description = `Hire trusted ${s.plural} in Harare, Bulawayo, Chitungwiza, Mutare, Gweru and across Zimbabwe. Post free, compare offers, pay cash when done.`.slice(0, 158);
   const url = `${SITE_URL}/services/${s.key}`;
   return {
     title: { absolute: title },
@@ -54,7 +54,7 @@ export default async function ServicePage({ params }: Params) {
       <ContentPage
         crumbs={crumbs}
         h1={`${titleCase(s.plural)} in Zimbabwe`}
-        lead={`Find ID-verified ${s.plural} near you on PocketJobs. Post your job for free, get offers, compare reviews and pay in cash when the work is done. Choose your town:`}
+        lead={`Find trusted ${s.plural} near you on PocketJobs. Post your job for free, get offers, compare reviews and pay in cash when the work is done. Choose your town:`}
         cta={{ label: "Post a job for free", href: "/signup", note: "Works across Zimbabwe." }}
         sections={[{ h2: `Jobs ${s.plural} do`, body: ["Common jobs people post:"], list: s.tasks }]}
         faqs={faqs}

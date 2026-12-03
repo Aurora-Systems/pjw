@@ -28,7 +28,7 @@ const copy = (service: NonNullable<ReturnType<typeof serviceByKey>>, town: NonNu
   return {
     title: `${Plural} in ${town.name} | Verified, Book Today | PocketJobs`.slice(0, 70),
     h1: `${Plural} in ${town.name}`,
-    description: `Hire ID-verified ${service.plural} in ${town.name}. Post your job free, compare offers and reviews, pay in cash when it's done. ${town.areas.slice(0, 3).join(", ")} and more.`.slice(0, 158),
+    description: `Hire trusted ${service.plural} in ${town.name}. Post your job free, compare offers and reviews, pay in cash when it's done. ${town.areas.slice(0, 3).join(", ")} and more.`.slice(0, 158),
     lead: `Need a ${service.singular} in ${town.name}? Post your job on PocketJobs for free and ${service.plural} near you send their price. Compare their reviews and ID-verified badges, chat in the app, and pay the worker in cash only when the job is done.`,
   };
 };
@@ -87,7 +87,7 @@ export default async function ServiceTownPage({ params }: Params) {
     },
     {
       q: `Are the ${service.plural} verified?`,
-      a: "Workers must verify their identity before they can send offers. Look for the verified shield on their profile, and read reviews from people who hired them through PocketJobs.",
+      a: "Workers who pass an official ID check show a Verified shield. Look for it on their profile, and read reviews from people who hired them through PocketJobs.",
     },
     {
       q: `Which areas of ${town.name} do you cover?`,

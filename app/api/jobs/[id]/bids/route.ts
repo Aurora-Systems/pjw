@@ -20,7 +20,7 @@ export const POST = safe(async (
   if (!auth) return error("Unauthorized", 401);
   if (auth.role !== "provider") return error("Only providers can make offers", 403);
 
-  // Providers must be ID-verified (in-person cash jobs) AND have a positive balance.
+  // Providers must be cleared to work (users.id_verified: automatic approval or an admin) AND have a positive balance.
   // Checked explicitly here so the provider gets the right reason to act on.
   const elig = await sql`
     SELECT pp.balance, u.id_verified

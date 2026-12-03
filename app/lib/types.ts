@@ -406,6 +406,8 @@ export interface VerificationItem {
   full_name: string;
   email: string | null;
   primary_category: string | null;
+  /** Why the risk check held this person for a human (empty when nothing looked suspicious). */
+  flags?: string[];
 }
 
 export interface Dispute {

@@ -3,6 +3,7 @@ import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
 import { json, error, preflight, safe } from "@/lib/http";
 import { notify } from "@/lib/notify";
+import { assessSignup } from "@/lib/risk";
 
 export const runtime = "nodejs";
 
@@ -25,7 +26,12 @@ export const GET = safe(async (req: NextRequest) => {
       AND u.deleted_at IS NULL
     ORDER BY u.created_at ASC
   `;
-  return json({ queue });
+  // Why each person is waiting: the same risk check automatic approval uses. Empty = nothing
+  // suspicious (e.g. they signed up before automatic approval, or it is switched off).
+  const flagged = await Promise.all(
+    queue.map(async (q) => ({ ...q, flags: (await assessSignup(String(q.id)).catch(() => ({ reasons: [] as string[] }))).reasons }))
+  );
+  return json({ queue: flagged });
 });
 
 /** PATCH /api/admin/verifications — approve or reject a provider. */
