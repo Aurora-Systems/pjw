@@ -174,32 +174,69 @@ const heroVideos = [
   "https://cdn.pocketjobs.co/web_assets/86252-593601031_tiny.mp4",
 ];
 
+const HERO_POSTER = "https://cdn.pocketjobs.co/web_assets/17773.jpg";
+
+/**
+ * The still image paints first (it is the page's largest element, so it decides how fast the page
+ * looks loaded to Google and to people on mobile data). The video is only attached after the page
+ * has finished loading and the browser is idle, and never on Data Saver, 2G/3G or reduced motion.
+ * Loading the video straight away made mobile pages take ~6 s to show.
+ */
 function HeroVideo() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [index, setIndex] = useState(0);
+  const [enabled, setEnabled] = useState(false);
+
+  useEffect(() => {
+    const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };
+    const slow = nav.connection?.saveData || /(^|-)(2g|3g)$/.test(nav.connection?.effectiveType ?? "");
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (slow || reduced) return;
+    const start = () => {
+      const idle = (window as Window & { requestIdleCallback?: (cb: () => void) => number }).requestIdleCallback;
+      if (idle) idle(() => setEnabled(true));
+      else setTimeout(() => setEnabled(true), 1500);
+    };
+    if (document.readyState === "complete") start();
+    else window.addEventListener("load", start, { once: true });
+    return () => window.removeEventListener("load", start);
+  }, []);
 
   // When the clip changes, load the new source and start playing it.
   useEffect(() => {
     const v = videoRef.current;
-    if (!v) return;
+    if (!v || !enabled) return;
     v.load();
     const played = v.play();
     if (played) played.catch(() => {});
-  }, [index]);
+  }, [index, enabled]);
 
   return (
-    <video
-      ref={videoRef}
-      className="absolute inset-0 w-full h-full object-cover"
-      autoPlay
-      muted
-      playsInline
-      preload="auto"
-      aria-hidden="true"
-      poster="https://cdn.pocketjobs.co/web_assets/17773.jpg"
-      src={heroVideos[index]}
-      onEnded={() => setIndex((i) => (i + 1) % heroVideos.length)}
-    />
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={HERO_POSTER}
+        alt=""
+        aria-hidden="true"
+        fetchPriority="high"
+        decoding="async"
+        className="absolute inset-0 w-full h-full object-cover"
+      />
+      {enabled && (
+        <video
+          ref={videoRef}
+          className="absolute inset-0 w-full h-full object-cover"
+          autoPlay
+          muted
+          playsInline
+          preload="metadata"
+          aria-hidden="true"
+          poster={HERO_POSTER}
+          src={heroVideos[index]}
+          onEnded={() => setIndex((i) => (i + 1) % heroVideos.length)}
+        />
+      )}
+    </>
   );
 }
 

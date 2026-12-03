@@ -70,6 +70,10 @@ export function organizationSchema() {
     areaServed: [
       { "@type": "Country", name: "Zimbabwe" },
       { "@type": "City", name: "Harare" },
+      { "@type": "City", name: "Bulawayo" },
+      { "@type": "City", name: "Chitungwiza" },
+      { "@type": "City", name: "Mutare" },
+      { "@type": "City", name: "Gweru" },
       { "@type": "City", name: "Marondera" },
     ],
     sameAs: PJ_SAME_AS,

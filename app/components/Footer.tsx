@@ -12,6 +12,9 @@ const footerColumns = [
       { label: "Hire a Gardener in Harare", href: "/hire-a-gardener-harare" },
       { label: "Hire an Electrician in Harare", href: "/hire-an-electrician-harare" },
       { label: "Hire a Cleaner in Marondera", href: "/hire-a-cleaner-marondera" },
+      { label: "Plumbers in Bulawayo", href: "/services/plumbers/bulawayo" },
+      { label: "Cleaners in Chitungwiza", href: "/services/cleaners/chitungwiza" },
+      { label: "All services", href: "/services" },
     ],
   },
   {
