@@ -20,6 +20,7 @@ const footerColumns = [
   {
     title: "For Freelancers",
     links: [
+      { label: "Jobs in Zimbabwe", href: "/jobs-in-zimbabwe" },
       { label: "Jobs in Harare", href: "/jobs-in-harare" },
       { label: "Jobs in Marondera", href: "/jobs-in-marondera" },
       { label: "Part-Time Jobs in Harare", href: "/part-time-jobs-harare" },

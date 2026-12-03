@@ -374,6 +374,47 @@ export const landings: Landing[] = [
     ],
   },
   {
+    slug: "jobs-in-zimbabwe",
+    kind: "work",
+    title: "Jobs in Zimbabwe: Local Paid Work Near You | PocketJobs",
+    description: "Find paid jobs in Zimbabwe near you: cleaning, gardening, building, deliveries, beauty and more in Harare, Bulawayo and every town. Free to sign up.",
+    h1: "Jobs in Zimbabwe, near you",
+    lead: "PocketJobs is where people across Zimbabwe post the work they need done, from a garden clean-up in Borrowdale to a plumbing job in Bulawayo. If you have a skill, you can find paid jobs close to home and get paid in cash when the work is done.",
+    sections: [
+      {
+        h2: "What kind of jobs are posted",
+        body: ["Clients post jobs across 70 kinds of work. Some of the most common:"],
+        list: [
+          "Cleaning, laundry and ironing.",
+          "Gardening, landscaping and general labour.",
+          "Plumbing, electrical, painting, tiling, building and welding.",
+          "Moving, loading, deliveries and errands.",
+          "Hair, makeup, nails, catering, photography and events.",
+          "Tutoring, CV writing, design and other skilled work.",
+        ],
+      },
+      {
+        h2: "Where the work is",
+        body: [
+          "Jobs are posted in Harare, Bulawayo, Chitungwiza, Mutare, Gweru, Marondera, Masvingo, Kwekwe, Kadoma, Ruwa, Norton, Bindura, Chinhoyi and Victoria Falls. The app shows you jobs nearest to you first, with how far away each one is.",
+        ],
+      },
+      HOW_WORK,
+    ],
+    faqs: [
+      { q: "How do I find a job in Zimbabwe on PocketJobs?", a: "Download the PocketJobs app, sign up as a worker, choose the services you offer and verify your ID. You then see jobs posted near you and send offers with your price." },
+      { q: "Do I need experience or qualifications?", a: "Not for most jobs. Clients choose workers by their reviews, photos of past work and price. Some skilled jobs, like electrical work, call for experience." },
+      { q: "Is PocketJobs free for workers?", a: "Signing up is free. When you win a job, PocketJobs takes a 10% commission from your prepaid wallet." },
+      { q: "How do I get paid?", a: "The client pays you directly in cash when the job is done." },
+    ],
+    related: [
+      { href: "/jobs-in-harare", label: "Jobs in Harare" },
+      { href: "/jobs-in-marondera", label: "Jobs in Marondera" },
+      { href: "/gig-work-zimbabwe", label: "Gig work in Zimbabwe" },
+      { href: "/odd-jobs-zimbabwe", label: "Odd jobs in Zimbabwe" },
+    ],
+  },
+  {
     slug: "jobs-in-marondera",
     kind: "work",
     title: "Jobs in Marondera: Local Paid Work | PocketJobs",
