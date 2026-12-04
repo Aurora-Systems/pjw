@@ -308,7 +308,7 @@ function Buddy({ role, name }: { role: string; name: string }) {
       <PockyBall
         open={open}
         onTap={() => setOpen((o) => !o)}
-        talking={voice || thinking}
+        mood={thinking ? "thinking" : voice ? "talking" : "idle"}
         // Keep clear of the bottom tab bar, and of the sticky Continue button while posting a job.
         avoidBottom={pathname.startsWith("/post-job") ? 150 : 104}
       />
@@ -321,7 +321,7 @@ function Buddy({ role, name }: { role: string; name: string }) {
           className="fixed inset-x-3 bottom-[6.5rem] z-[96] flex max-h-[min(620px,calc(100dvh-140px))] flex-col overflow-hidden rounded-[26px] bg-white shadow-[0_30px_80px_-20px_rgba(11,26,85,.55)] ring-1 ring-pj-slate-200 sm:inset-x-auto sm:right-5 sm:w-[380px]"
         >
           <div className="flex items-center gap-3 bg-gradient-to-br from-[#0B1A55] to-pj-blue-600 px-5 py-4 text-white">
-            <span className="grid h-12 w-12 flex-none place-items-center rounded-full bg-white p-1"><PockyFace /></span>
+            <span className="grid h-12 w-12 flex-none place-items-center rounded-full bg-white p-0.5"><PockyFace pose={thinking ? "thinking" : "happy"} /></span>
             <div className="min-w-0 flex-1">
               <p className="font-bold leading-tight">Pocky</p>
               <p className="text-xs text-blue-100">
