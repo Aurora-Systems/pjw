@@ -1,13 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import Button from "../components/Button";
 import ResendOtp from "../components/ResendOtp";
+import DeskCrew from "../components/crew/DeskCrew";
+import { crewBus } from "../components/crew/sprites";
 import { api, setToken, ApiError } from "../lib/api";
-import { inputClass } from "../components/ui";
+
+// Physics only loads on phones.
+const PhonePile = dynamic(() => import("../components/crew/PhonePile"), { ssr: false });
 
 /**
  * Where to go after signing in. A shared job sends people here with ?next=/work?job=…, so they
@@ -21,142 +25,236 @@ function afterSignIn(role: string | undefined): string {
   return next;
 }
 
+/** Rounded, soft fields in the style of the new sign-in design. */
+const field =
+  "w-full rounded-[18px] border-[1.5px] border-transparent bg-pj-slate-100 px-[18px] py-4 text-base text-pj-slate-900 placeholder:text-pj-slate-400 outline-none transition hover:bg-[#EAF0F7] focus:border-pj-blue-600 focus:bg-white focus:shadow-[0_0_0_5px_rgba(37,99,235,.12)]";
+const goBtn =
+  "w-full min-h-14 rounded-full bg-pj-blue-600 text-white text-base font-semibold shadow-[0_12px_24px_-12px_rgba(37,99,235,.7)] transition hover:bg-pj-blue-700 active:scale-[.98] disabled:opacity-60 cursor-pointer";
+
+function useIsDesktop() {
+  const [desk, setDesk] = useState<boolean | null>(null);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const set = () => setDesk(mq.matches);
+    set();
+    mq.addEventListener("change", set);
+    return () => mq.removeEventListener("change", set);
+  }, []);
+  return desk;
+}
+
+/** Six separate boxes; typing, backspace and paste move between them. Reports the joined code. */
+function CodeBoxes({ value, onChange, onComplete }: { value: string; onChange: (v: string) => void; onComplete: (v: string) => void }) {
+  const refs = useRef<(HTMLInputElement | null)[]>([]);
+  const digits = Array.from({ length: 6 }, (_, i) => value[i] ?? "");
+  // first box on open, and again after a wrong code clears the boxes
+  useEffect(() => {
+    if (value === "") refs.current[0]?.focus();
+  }, [value]);
+  const set = (next: string) => {
+    onChange(next);
+    if (next.length === 6) onComplete(next);
+  };
+  return (
+    <div className="grid grid-cols-6 gap-2" role="group" aria-label="6-digit code" data-otp>
+      {digits.map((d, i) => (
+        <input
+          key={i}
+          ref={(el) => {
+            refs.current[i] = el;
+          }}
+          className={`${field} px-0 py-[15px] text-center text-[22px] font-bold rounded-2xl`}
+          inputMode="numeric"
+          maxLength={1}
+          autoComplete={i ? "off" : "one-time-code"}
+          aria-label={`Digit ${i + 1}`}
+          value={d}
+          onFocus={(e) => crewBus.emit({ type: "focus", kind: "code", el: e.currentTarget })}
+          onBlur={() => crewBus.emit({ type: "blur", kind: "code" })}
+          onChange={(e) => {
+            const c = e.target.value.replace(/\D/g, "").slice(-1);
+            const arr = digits.slice();
+            arr[i] = c;
+            set(arr.join("").slice(0, 6));
+            if (c && refs.current[i + 1]) refs.current[i + 1]!.focus();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Backspace" && !digits[i] && refs.current[i - 1]) refs.current[i - 1]!.focus();
+          }}
+          onPaste={(e) => {
+            const d6 = (e.clipboardData.getData("text") || "").replace(/\D/g, "").slice(0, 6);
+            if (!d6) return;
+            e.preventDefault();
+            set(d6);
+            refs.current[Math.min(d6.length, 5)]?.focus();
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
 export default function LoginPage() {
   const router = useRouter();
+  const desk = useIsDesktop();
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [cardIn, setCardIn] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setCardIn(true), 120);
+    return () => clearTimeout(t);
+  }, []);
 
   const sendCode = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!email.includes("@")) return setError("Enter a valid email.");
+    if (!email.includes("@")) {
+      crewBus.emit({ type: "oops" });
+      return setError("Enter a valid email.");
+    }
     setBusy(true);
     try {
       await api.requestOtp(email.trim().toLowerCase());
       setStep("code");
     } catch (err) {
+      crewBus.emit({ type: "oops" });
       setError(err instanceof ApiError ? err.message : "Could not send the code.");
     } finally {
       setBusy(false);
     }
   };
 
-  const verify = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const verify = async (code: string) => {
     setError(null);
-    if (!otp) return setError("Enter the 6-digit code.");
+    if (code.length < 6) return setError("Enter all 6 digits.");
+    if (busy) return;
     setBusy(true);
     try {
-      const { token, user } = await api.verifyOtp({ email: email.trim().toLowerCase(), otp: otp.trim() });
+      const { token, user } = await api.verifyOtp({ email: email.trim().toLowerCase(), otp: code.trim() });
       setToken(token);
-      router.push(afterSignIn(user?.role));
+      crewBus.emit({ type: "win" });
+      setTimeout(() => router.push(afterSignIn(user?.role)), 700);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Invalid code.");
-    } finally {
+      crewBus.emit({ type: "oops" });
+      setError(err instanceof ApiError ? err.message : "That code didn't work. Try again.");
+      setOtp("");
       setBusy(false);
     }
   };
 
-  // --- Dev sign-in (skip OTP) — disabled for now ---
-  // const devLogin = async () => {
-  //   setError(null);
-  //   if (!email.includes("@")) return setError("Enter an email for the dev shortcut.");
-  //   setBusy(true);
-  //   try {
-  //     const { token } = await api.devLogin({ email: email.trim().toLowerCase() });
-  //     setToken(token);
-  //     router.push("/dashboard");
-  //   } catch (err) {
-  //     setError(err instanceof ApiError ? err.message : "Dev login failed.");
-  //   } finally {
-  //     setBusy(false);
-  //   }
-  // };
+  const backToEmail = () => {
+    setStep("email");
+    setOtp("");
+    setError(null);
+    crewBus.emit({ type: "reset" });
+  };
+
+  const form = (
+    <div className="mx-auto w-full max-w-[380px]">
+      {desk && <Image src="/pocket_jobs_logo.png" alt="PocketJobs" width={52} height={52} className="mx-auto mb-[18px] rounded-2xl" />}
+      <h1 className="text-[28px] lg:text-[32px] lg:text-center font-extrabold tracking-tight leading-tight text-pj-slate-900 mb-1.5">
+        {step === "email" ? "Welcome back!" : "Enter your code"}
+      </h1>
+      <p className="text-[15px] lg:text-center text-pj-slate-500 mb-5 lg:mb-6">
+        {step === "email" ? (
+          "Enter your email and we'll send you a code."
+        ) : (
+          <>
+            We sent it to <strong className="text-pj-slate-700">{email}</strong>. Can&apos;t find it? Check Spam or Promotions.
+          </>
+        )}
+      </p>
+
+      {step === "email" ? (
+        <form onSubmit={sendCode} noValidate>
+          <label htmlFor="email" className="block text-[13px] font-semibold text-pj-slate-900 mb-2">
+            Email
+          </label>
+          <input
+            id="email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              crewBus.emit({ type: "input", kind: "email", el: e.currentTarget });
+            }}
+            onFocus={(e) => crewBus.emit({ type: "focus", kind: "email", el: e.currentTarget })}
+            onBlur={() => crewBus.emit({ type: "blur", kind: "email" })}
+            className={field}
+            placeholder="you@example.com"
+          />
+          <p className="min-h-[22px] mt-2.5 text-sm font-semibold text-red-600" aria-live="polite">{error}</p>
+          <button type="submit" className={`${goBtn} mt-3`} disabled={busy}>
+            {busy ? "Sending…" : "Email me a code"}
+          </button>
+        </form>
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            verify(otp);
+          }}
+          noValidate
+        >
+          <CodeBoxes value={otp} onChange={setOtp} onComplete={verify} />
+          <p className="min-h-[22px] mt-2.5 text-sm font-semibold text-red-600" aria-live="polite">{error}</p>
+          <button type="submit" className={`${goBtn} mt-3`} disabled={busy}>
+            {busy ? "Checking…" : "Verify and continue"}
+          </button>
+          <div className="mt-3 text-center">
+            <ResendOtp email={email} onError={setError} onResent={() => setOtp("")} />
+          </div>
+          <button type="button" onClick={backToEmail} className="mt-1 w-full min-h-11 text-sm font-semibold text-pj-blue-600 hover:text-pj-blue-700 cursor-pointer">
+            Use a different email
+          </button>
+        </form>
+      )}
+
+      <p className="mt-6 text-center text-sm text-pj-slate-500">
+        Don&apos;t have an account?{" "}
+        <Link href="/signup" className="font-semibold text-pj-blue-600 hover:text-pj-blue-700">
+          Sign up
+        </Link>
+      </p>
+      <p className="mt-2 text-center text-xs text-pj-slate-400">
+        By continuing you agree to the{" "}
+        <Link href="/legal/terms" className="underline underline-offset-2">Terms</Link> and{" "}
+        <Link href="/legal/privacy" className="underline underline-offset-2">Privacy Policy</Link>.
+      </p>
+    </div>
+  );
 
   return (
-    <div className="flex min-h-screen bg-white">
-      <div className="w-full lg:w-1/2 flex flex-col justify-center px-6 py-12 sm:px-12 lg:px-20 xl:px-24">
-        <div className="mx-auto w-full max-w-md">
-          <Link href="/" className="inline-flex items-center gap-2.5 mb-8 group">
-            <Image src="/pocket_jobs_logo.png" alt="PocketJobs" width={40} height={40} className="rounded-lg transition-transform duration-300 group-hover:scale-110" />
-            <span className="text-2xl font-bold text-pj-slate-900 tracking-tight">
-              Pocket<span className="text-pj-blue-600">Jobs</span>
-            </span>
+    <div className="min-h-[100svh] bg-pj-slate-100 lg:p-6 lg:flex lg:items-center">
+      {/* desktop: crew on pale blue, form on the right */}
+      <div className="hidden lg:grid w-full max-w-[1240px] mx-auto min-h-[640px] grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] bg-white rounded-[22px] overflow-hidden border border-pj-slate-200">
+        <div className="bg-pj-blue-50 flex flex-col justify-between gap-3 p-8">
+          <Link href="/" className="text-2xl font-extrabold tracking-tight text-pj-slate-900">
+            Pocket<span className="text-pj-blue-600">Jobs</span>
           </Link>
-
-          <h2 className="text-3xl font-extrabold text-pj-slate-900 tracking-tight mb-2">Welcome back</h2>
-          <p className="text-pj-slate-500 mb-8">
-            {step === "email" ? "Sign in with a one-time code — no password needed." : `Enter the code we emailed to ${email}.`}
-          </p>
-
-          {step === "email" ? (
-            <form onSubmit={sendCode} className="space-y-6">
-              <div>
-                <label htmlFor="email" className="block text-sm font-semibold text-pj-slate-700 mb-2">Email address</label>
-                <input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} placeholder="you@example.com" />
-              </div>
-              {error && <p className="text-sm text-red-600">{error}</p>}
-              <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy}>
-                {busy ? "Sending…" : "Email me a code"}
-              </Button>
-              {/* Dev sign-in + Google OAuth are disabled for now. */}
-              {/*
-              <button type="button" onClick={devLogin} disabled={busy} className="w-full text-sm font-semibold text-pj-slate-500 hover:text-pj-blue-600 transition cursor-pointer">
-                Dev sign-in (skip OTP)
-              </button>
-
-              <div className="flex items-center gap-3 my-2">
-                <div className="h-px flex-1 bg-pj-slate-100" />
-                <span className="text-xs text-pj-slate-400">or</span>
-                <div className="h-px flex-1 bg-pj-slate-100" />
-              </div>
-              <button
-                type="button"
-                onClick={() => { window.location.href = "/api/auth/google/start"; }}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-pj-slate-200 bg-white text-pj-slate-700 font-semibold hover:bg-pj-slate-50 transition cursor-pointer"
-              >
-                <svg className="w-5 h-5" viewBox="0 0 24 24"><path fill="#EA4335" d="M12.24 10.285V14.4h6.887c-.648 2.41-2.519 4.114-5.136 4.114-3.466 0-6.277-2.85-6.277-6.36 0-3.51 2.811-6.358 6.277-6.358 1.583 0 3.023.59 4.137 1.558l3.1-3.15C19.23 2.378 15.933 1.2 12.24 1.2 6.033 1.2 1 6.236 1 12.44s5.033 11.24 11.24 11.24c6.48 0 10.74-4.56 10.74-10.92 0-.67-.06-1.32-.172-1.956H12.24Z" /></svg>
-                Continue with Google
-              </button>
-              */}
-            </form>
-          ) : (
-            <form onSubmit={verify} className="space-y-6">
-              <div>
-                <label htmlFor="otp" className="block text-sm font-semibold text-pj-slate-700 mb-2">6-digit code</label>
-                <input id="otp" inputMode="numeric" maxLength={6} required value={otp} onChange={(e) => setOtp(e.target.value)} className={`${inputClass} tracking-[0.5em] text-center text-lg`} placeholder="000000" />
-              </div>
-              {error && <p className="text-sm text-red-600">{error}</p>}
-              <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy}>
-                {busy ? "Verifying…" : "Verify & continue"}
-              </Button>
-              <ResendOtp email={email} onError={setError} onResent={() => setOtp("")} />
-              <button type="button" onClick={() => { setStep("email"); setOtp(""); setError(null); }} className="w-full text-sm font-semibold text-pj-slate-500 hover:text-pj-blue-600 transition cursor-pointer">
-                Use a different email
-              </button>
-            </form>
-          )}
-
-          <p className="mt-8 text-center text-sm text-pj-slate-500">
-            Don&apos;t have an account?{" "}
-            <Link href="/signup" className="font-semibold text-pj-blue-600 hover:text-pj-blue-700 hover:underline transition">Sign Up</Link>
-          </p>
+          {desk && <DeskCrew />}
+          <p className="text-[15px] text-pj-slate-600 max-w-[30ch]">Work made simple, opportunities made possible.</p>
         </div>
+        <div className="flex items-center justify-center px-8 py-10">{desk && form}</div>
       </div>
 
-      <div className="hidden lg:flex lg:w-1/2 gradient-blue relative items-center justify-center p-12 overflow-hidden">
-        <div className="absolute inset-0 pointer-events-none overflow-hidden">
-          <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-white/[0.03] rounded-full -translate-y-1/4 translate-x-1/4" />
-          <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-white/[0.03] rounded-full translate-y-1/4 -translate-x-1/4" />
+      {/* phone: tools fall into the band on top, rounded card slides up below */}
+      <div className="lg:hidden flex flex-col min-h-[100svh] overflow-hidden">
+        <div className="relative h-[44svh] min-h-[260px] bg-gradient-to-b from-[#DBEAFE] to-[#EFF6FF]">
+          <Link href="/" className="absolute left-5 top-4 z-10 text-lg font-extrabold tracking-tight text-pj-slate-900">
+            Pocket<span className="text-pj-blue-600">Jobs</span>
+          </Link>
+          {desk === false && <PhonePile className="absolute inset-0" />}
         </div>
-        <div className="relative text-center max-w-lg z-10">
-          <h3 className="text-4xl font-extrabold text-white tracking-tight mb-4 leading-tight">Hire trusted hands, fast.</h3>
-          <p className="text-blue-100 text-lg leading-relaxed">
-            Browse verified providers, post a job, compare offers and book — all in one place.
-          </p>
+        <div className={`pjc-card ${cardIn ? "pjc-in" : ""} relative -mt-10 flex-1 rounded-t-[38px] bg-white px-6 pt-7 pb-8 shadow-[0_-12px_30px_-18px_rgba(15,23,42,.35)]`}>
+          {desk === false && form}
         </div>
       </div>
     </div>

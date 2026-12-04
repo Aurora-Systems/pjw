@@ -1,0 +1,33 @@
+/* Cartoon tool crew (sign-in page). Prefixed pjc- so nothing else on the site is affected. */
+.pjc-crew { position: relative; width: 100%; max-width: 600px; margin: 0 auto; aspect-ratio: 1000 / 640; }
+.pjc-crew.pjc-shake { animation: pjc-shiver 0.6s linear; }
+@keyframes pjc-shiver {
+  10%, 30%, 50%, 70%, 90% { transform: translateX(-3px); }
+  20%, 40%, 60%, 80% { transform: translateX(3px); }
+  100% { transform: none; }
+}
+.pjc-ground { position: absolute; left: 6%; right: 6%; bottom: 4%; height: 5%; border-radius: 50%; background: radial-gradient(closest-side, rgba(15, 23, 42, 0.16), rgba(15, 23, 42, 0)); }
+.pjc-t { position: absolute; transform-origin: 50% 100%; transition: transform 0.5s cubic-bezier(0.3, 1.45, 0.5, 1); }
+.pjc-t.pjc-hop { transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.pjc-bob { position: absolute; inset: 0; transform-origin: 50% 100%; animation: pjc-sway 3.4s ease-in-out infinite; animation-delay: var(--d, 0s); }
+@keyframes pjc-sway { 0%, 100% { transform: rotate(-1.4deg); } 50% { transform: rotate(1.4deg) translateY(-1%); } }
+.pjc-bob img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; user-select: none; transition: filter 0.35s; }
+.pjc-crew.pjc-sad .pjc-bob img { filter: saturate(0.3) brightness(0.9); }
+.pjc-brow { position: absolute; height: 0; border-top: solid #111827; border-radius: 3px; transform: translate(-50%, -50%) rotate(var(--a)); opacity: 0; transition: opacity 0.2s; }
+.pjc-crew.pjc-sad .pjc-brow { opacity: 1; }
+.pjc-eyewhite { position: absolute; border-radius: 50%; background: #fff; border: 2.5px solid #111827; transform: translate(-50%, -50%); }
+.pjc-pupil { position: absolute; border-radius: 50%; background: #111827; transform: translate(-50%, -50%); will-change: transform; }
+.pjc-pupil::after { content: ""; position: absolute; width: 32%; height: 32%; left: 22%; top: 18%; border-radius: 50%; background: #fff; }
+
+/* phone: tools fall into the band above the card */
+.pjc-pile { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.pjc-pile.pjc-grabbing { cursor: grabbing; }
+.pjc-hint { position: absolute; left: 0; right: 0; top: 14px; text-align: center; font-size: 12px; font-weight: 600; color: #475569; pointer-events: none; opacity: 0; transition: opacity 0.4s; }
+.pjc-hint.pjc-on { opacity: 1; }
+.pjc-card { transform: translateY(105%); transition: transform 0.6s cubic-bezier(0.2, 1.25, 0.4, 1); }
+.pjc-card.pjc-in { transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pjc-t, .pjc-card { transition: none; }
+  .pjc-bob, .pjc-crew.pjc-shake { animation: none; }
+}
