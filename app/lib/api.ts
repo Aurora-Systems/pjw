@@ -38,6 +38,7 @@ import type {
   Review,
   SavedAddress,
   ProviderBlock,
+  SafetyInbox,
   User,
   UserRole,
   VerificationItem,
@@ -432,6 +433,11 @@ export const api = {
       body,
       auth: true,
     }),
+
+  // Safety inbox: reports, flagged chats, flagged reviews, open disputes
+  adminSafety: () => request<SafetyInbox>("/admin/safety", { auth: true }),
+  adminSafetyAct: (body: { kind: "report" | "chat" | "review"; id: string; action: "dismiss" | "actioned" | "cleared" | "keep" }) =>
+    request<{ ok: true }>("/admin/safety", { method: "PATCH", body, auth: true }),
 
   conversations: () => request<{ conversations: Conversation[] }>("/conversations", { auth: true }),
   startConversation: (counterparty_id: string, job_id?: string) =>

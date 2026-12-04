@@ -311,6 +311,12 @@ export interface AdminMetrics {
   active_users: number;
   jobs_today: number;
   open_disputes: number;
+  /** Overview card extras (optional so an older API response still type-checks). */
+  jobs_today_no_offers?: number;
+  new_users_today_customers?: number;
+  new_users_today_providers?: number;
+  commission_month?: number;
+  commission_prev_mtd?: number;
   pending_verifications: number;
 
   // People
@@ -481,6 +487,14 @@ export interface AdminUser {
   balance: number | null;
   jobs_count: number;
   bookings_count: number;
+}
+
+/** GET /api/admin/safety — everything people have raised, by source. */
+export interface SafetyInbox {
+  reports: { id: string; reason: string; context: string | null; created_at: string; reported_id: string; reported_name: string | null; reporter_id: string; reporter_name: string | null }[];
+  chats: { id: string; body: string; created_at: string; conversation_id: string; sender_id: string; sender_name: string | null }[];
+  reviews: { id: string; rating: number; comment: string | null; flag_reason: string | null; created_at: string; subject_id: string; subject_name: string | null; reviewer_id: string; reviewer_name: string | null }[];
+  disputes: { id: string; reason: string; amount: string | number | null; category: string | null; created_at: string; service: string | null }[];
 }
 
 /** The narrower row PATCH /api/admin/users/:id returns (no counts, no balance). */

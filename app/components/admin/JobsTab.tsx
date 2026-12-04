@@ -38,8 +38,8 @@ const budget = (j: AdminJob) => {
   return money(j.budget_max ?? j.budget_min);
 };
 
-export default function JobsTab() {
-  const [q, setQ] = useState("");
+export default function JobsTab({ initialQ = "" }: { initialQ?: string } = {}) {
+  const [q, setQ] = useState(initialQ);
   const [status, setStatus] = useState("");
   const [offset, setOffset] = useState(0);
 

@@ -90,7 +90,7 @@ export function Modal({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/40 z-[110] flex items-center justify-center p-4" onClick={onClose}>
       <div
         className={`bg-white rounded-2xl p-6 w-full ${wide ? "max-w-2xl" : "max-w-md"} max-h-[90vh] overflow-y-auto`}
         onClick={(e) => e.stopPropagation()}

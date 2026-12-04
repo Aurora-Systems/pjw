@@ -10,6 +10,7 @@ import { Spinner } from "../components/ui";
 import OnboardingTour from "../components/OnboardingTour";
 import HelpBuddy from "../components/HelpBuddy";
 import ThemeToggle from "../components/ThemeToggle";
+import AdminShell from "../components/admin/AdminShell";
 import { ThemeProvider } from "../lib/theme";
 import type { UserRole } from "../lib/types";
 
@@ -75,6 +76,15 @@ function Shell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  // Admins get their own console frame (the 3 Dec redesign): pill nav, overview, people, safety.
+  if (user.role === "admin") {
+    return (
+      <AdminShell name={user.full_name} email={user.email} onLogout={logout}>
+        {children}
+      </AdminShell>
+    );
+  }
+
   // The wallet belongs to the person, not to the mode they are currently in: switching to client
   // mode keeps the provider_profiles row and its balance, so a client who has ever been a provider
   // must still be able to reach (and top up) their money. `has_wallet` is true whenever that row
@@ -95,7 +105,7 @@ function Shell({ children }: { children: React.ReactNode }) {
                 Pocket<span className="text-pj-blue-600">Jobs</span>
               </span>
             </Link>
-            <nav className="hidden md:flex items-center gap-1">
+            <nav className="hidden lg:flex items-center gap-1">
               {links.map((l) => {
                 const active = pathname === l.href || (l.href !== "/dashboard" && pathname.startsWith(l.href));
                 return (
@@ -103,7 +113,7 @@ function Shell({ children }: { children: React.ReactNode }) {
                     key={l.href}
                     href={l.href}
                     data-tour={`nav:${l.href}`}
-                    className={`px-3 py-2 text-sm font-medium rounded-full transition ${active ? "text-pj-blue-700 bg-pj-blue-50" : "text-pj-slate-600 hover:text-pj-blue-600 hover:bg-pj-slate-50"}`}
+                    className={`whitespace-nowrap px-3 py-2 text-sm font-medium rounded-full transition ${active ? "text-pj-blue-700 bg-pj-blue-50" : "text-pj-slate-600 hover:text-pj-blue-600 hover:bg-pj-slate-50"}`}
                   >
                     {l.label}
                   </Link>
@@ -114,19 +124,19 @@ function Shell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-3">
             <ThemeToggle className="hidden sm:inline-flex" />
             <div className="text-right hidden sm:block">
-              <div className="text-sm font-semibold text-pj-slate-900 leading-tight">{user.full_name}</div>
+              <div className="max-w-[140px] truncate text-sm font-semibold text-pj-slate-900 leading-tight">{user.full_name}</div>
               <div className="text-xs text-pj-slate-400 capitalize">{user.role}</div>
             </div>
             <div className="w-9 h-9 rounded-full bg-pj-blue-600 text-white flex items-center justify-center text-sm font-bold">
               {user.full_name.slice(0, 2).toUpperCase()}
             </div>
-            <button onClick={logout} className="text-sm font-semibold text-pj-slate-500 hover:text-red-600 transition cursor-pointer">
+            <button onClick={logout} className="whitespace-nowrap text-sm font-semibold text-pj-slate-500 hover:text-red-600 transition cursor-pointer">
               Log out
             </button>
           </div>
         </div>
         {/* mobile nav */}
-        <nav className="md:hidden flex items-center gap-1 overflow-x-auto px-4 pb-2">
+        <nav className="lg:hidden flex items-center gap-1 overflow-x-auto px-4 pb-2">
           {links.map((l) => {
             const active = pathname === l.href || (l.href !== "/dashboard" && pathname.startsWith(l.href));
             return (

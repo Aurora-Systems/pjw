@@ -72,6 +72,8 @@ export const GET = safe(async (req: NextRequest) => {
       SELECT
         COUNT(*)::int AS total,
         COUNT(*) FILTER (WHERE u.created_at >= b.t0)::int  AS today,
+        COUNT(*) FILTER (WHERE u.created_at >= b.t0 AND u.role = 'customer')::int AS today_customers,
+        COUNT(*) FILTER (WHERE u.created_at >= b.t0 AND u.role = 'provider')::int AS today_providers,
         COUNT(*) FILTER (WHERE u.created_at >= b.t7)::int  AS d7,
         COUNT(*) FILTER (WHERE u.created_at >= b.t30)::int AS d30,
         COUNT(*) FILTER (WHERE u.role = 'customer')::int   AS customers,
@@ -95,6 +97,8 @@ export const GET = safe(async (req: NextRequest) => {
         COUNT(*) FILTER (WHERE j.status = 'completed')::int AS completed,
         COUNT(*) FILTER (WHERE j.status = 'cancelled')::int AS cancelled,
         COUNT(*) FILTER (WHERE j.created_at >= b.t0)::int   AS today,
+        COUNT(*) FILTER (WHERE j.created_at >= b.t0 AND j.status = 'open'
+          AND NOT EXISTS (SELECT 1 FROM bids x WHERE x.job_id = j.id))::int AS today_no_offers,
         COUNT(*) FILTER (WHERE j.created_at >= b.t7)::int   AS d7
       FROM jobs j CROSS JOIN b
     `,
@@ -112,7 +116,14 @@ export const GET = safe(async (req: NextRequest) => {
     sql`
       SELECT
         COALESCE(SUM(amount) FILTER (WHERE type = 'topup'), 0)::float AS topup_revenue,
-        COALESCE(-SUM(amount) FILTER (WHERE type IN ('commission','commission_refund')), 0)::float AS commission_earned
+        COALESCE(-SUM(amount) FILTER (WHERE type IN ('commission','commission_refund')), 0)::float AS commission_earned,
+        -- Read-only reporting for the overview card: this calendar month so far (Harare time),
+        -- and the same number of days of last month, so the comparison is like for like.
+        COALESCE(-SUM(amount) FILTER (WHERE type IN ('commission','commission_refund')
+          AND created_at >= (date_trunc('month', now() AT TIME ZONE 'Africa/Harare') AT TIME ZONE 'Africa/Harare')), 0)::float AS commission_month,
+        COALESCE(-SUM(amount) FILTER (WHERE type IN ('commission','commission_refund')
+          AND created_at >= ((date_trunc('month', now() AT TIME ZONE 'Africa/Harare') - interval '1 month') AT TIME ZONE 'Africa/Harare')
+          AND created_at < (now() - interval '1 month')), 0)::float AS commission_prev_mtd
       FROM wallet_transactions
     `,
     // Unspent prepaid credit held by live providers. Balances may go negative (lib/wallet.ts),
@@ -335,6 +346,11 @@ export const GET = safe(async (req: NextRequest) => {
     // ── Legacy keys — the mobile app reads these. Do not rename. ──
     active_users: num(u.total),
     jobs_today: num(j.today),
+    jobs_today_no_offers: num(j.today_no_offers),
+    new_users_today_customers: num(u.today_customers),
+    new_users_today_providers: num(u.today_providers),
+    commission_month: num(wallet[0].commission_month),
+    commission_prev_mtd: num(wallet[0].commission_prev_mtd),
     open_disputes: num(disputes[0].open),
     pending_verifications: num(verifications[0].n),
 

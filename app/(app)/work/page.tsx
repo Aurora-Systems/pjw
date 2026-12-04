@@ -2,14 +2,23 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { api, ApiError } from "../../lib/api";
-import { Card, Badge, PageHeader, Loading, Empty, Field, inputClass } from "../../components/ui";
+import { useAuth } from "../../lib/auth-context";
+import { Field, inputClass } from "../../components/ui";
 import Button from "../../components/Button";
 import CategoryPicker from "../../components/CategoryPicker";
 import ShareButton from "../../components/ShareButton";
+import Icon from "../../components/Icon";
 import { budgetText, jobSharePath, jobShareText } from "../../lib/share";
+import { budgetLabel, prettyCategory } from "../../lib/postJob";
 import type { Category, OpenJob } from "../../lib/types";
 
+/**
+ * Worker home for finding work, as in the app redesign: "Jobs near you", trade chips, then
+ * clean job cards (title and budget first, where and when, offers so far, the client). Tapping a
+ * card opens the job details sheet with the budget card and "Make an offer".
+ */
 export default function WorkPage() {
+  const { user } = useAuth();
   const [jobs, setJobs] = useState<OpenJob[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [category, setCategory] = useState<string>();
@@ -17,8 +26,10 @@ export default function WorkPage() {
   const [mineOnly, setMineOnly] = useState(false);
   const [q, setQ] = useState("");
   const [loading, setLoading] = useState(true);
+  const [moreTrades, setMoreTrades] = useState(false);
+  const [detail, setDetail] = useState<OpenJob | null>(null);
   const [offerJob, setOfferJob] = useState<OpenJob | null>(null);
-  // Arriving from a shared job link (/work?job=…): open that job's offer form once it loads.
+  // Arriving from a shared job link (/work?job=…): open that job once it loads.
   const [sharedJobId, setSharedJobId] = useState<string | null>(() =>
     typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("job")
   );
@@ -34,7 +45,7 @@ export default function WorkPage() {
     setLoading(false);
     if (sharedJobId) {
       const shared = jobs.find((j) => j.id === sharedJobId);
-      if (shared && !shared.has_my_bid && !shared.i_am_hired) setOfferJob(shared);
+      if (shared) setDetail(shared);
       setSharedJobId(null);
     }
   }, [category, q, mineOnly, sharedJobId]);
@@ -44,116 +55,298 @@ export default function WorkPage() {
     return () => clearTimeout(t);
   }, [load]);
 
-  const selectedName = category ? categories.find((c) => c.slug === category)?.name : undefined;
-  const tradeLabel = selectedName ?? (mineOnly ? "My trade" : "All trades");
+  // Chips: the trades that actually have open jobs right now, busiest first.
+  const counts = new Map<string, number>();
+  for (const j of jobs) if (j.category) counts.set(j.category, (counts.get(j.category) ?? 0) + 1);
+  const chipSlugs = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([slug]) => slug).slice(0, 6);
+  if (category && !chipSlugs.includes(category)) chipSlugs.unshift(category);
+  const nameOf = (slug: string) => categories.find((c) => c.slug === slug)?.name ?? prettyCategory(slug) ?? slug;
+  const pick = (slug?: string) => {
+    setCategory(slug);
+    setMineOnly(false);
+  };
+  const city = (user as { city?: string | null } | null)?.city;
 
   return (
-    <>
-      <PageHeader title="Available jobs" subtitle="Make an offer on open jobs near you." />
+    <div className="mx-auto max-w-3xl">
+      <div className="flex items-center justify-between gap-3">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-pj-blue-50 px-3 py-1.5 text-sm font-semibold text-pj-blue-700">
+          <Icon name="pin" className="h-4 w-4" />
+          {city || "Harare"} · open jobs
+        </span>
+        <button
+          onClick={() => setMoreTrades((v) => !v)}
+          aria-label="Filter by trade"
+          aria-expanded={moreTrades}
+          className={`grid h-11 w-11 place-items-center rounded-full border transition ${moreTrades ? "border-pj-blue-600 bg-pj-blue-600 text-white" : "border-pj-slate-200 bg-white text-pj-slate-700"}`}
+        >
+          <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+            <path d="M4 6h16M7 12h10M10 18h4" />
+          </svg>
+        </button>
+      </div>
 
-      <input
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        className={`${inputClass} mb-3`}
-        placeholder="Search jobs — e.g. “leaking tap”, “painting”…"
-        aria-label="Search available jobs"
-      />
+      <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-pj-slate-900">Jobs near you</h1>
 
-      {/* Trade filter: a searchable, grouped picker — listing all 70 trades as chips was unusable. */}
-      <details className="mb-6 rounded-xl border border-pj-slate-200" open={!!category}>
-        <summary className="flex cursor-pointer items-center justify-between px-4 py-3 text-sm font-semibold text-pj-slate-700">
-          <span>Trade: {tradeLabel}</span>
-          <span className="text-pj-slate-400">Change</span>
-        </summary>
-        <div className="border-t border-pj-slate-100 p-3">
-          {/* One-tap shortcut to the provider's own trade; the picker below covers every other trade. */}
-          <button
-            type="button"
-            onClick={() => { setCategory(undefined); setMineOnly(!mineOnly); }}
-            className={`mb-3 w-full rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors ${
-              mineOnly
-                ? "bg-pj-blue-600 text-white"
-                : "bg-pj-blue-50 text-pj-blue-700 hover:bg-pj-blue-100"
-            }`}
-          >
-            {mineOnly ? "✓ Showing my trade only" : "Show only my trade"}
-          </button>
+      <div className="relative mt-4">
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          className={`${inputClass} !rounded-full !pl-11`}
+          placeholder="Search jobs, like “leaking tap” or “painting”"
+          aria-label="Search available jobs"
+        />
+        <svg className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-pj-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" d="m21 21-4.3-4.3M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z" />
+        </svg>
+      </div>
+
+      {/* Trade chips */}
+      <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+        <Chip on={!category && !mineOnly} onClick={() => pick(undefined)}>All</Chip>
+        <Chip on={mineOnly} onClick={() => { setCategory(undefined); setMineOnly(!mineOnly); }}>My trade</Chip>
+        {chipSlugs.map((slug) => (
+          <Chip key={slug} on={category === slug} onClick={() => pick(category === slug ? undefined : slug)}>
+            {nameOf(slug)}
+          </Chip>
+        ))}
+        <Chip on={moreTrades} onClick={() => setMoreTrades((v) => !v)}>More trades…</Chip>
+      </div>
+
+      {moreTrades && (
+        <div className="mt-3 rounded-2xl border border-pj-slate-200 bg-white p-3">
           <CategoryPicker
             categories={categories}
             value={category}
             onChange={(slug) => {
-              setCategory(slug);
-              // Picking any trade (or clearing to "all") leaves the my-trade-only shortcut behind.
-              setMineOnly(false);
+              pick(slug);
+              setMoreTrades(false);
             }}
             includeAll
             allLabel="All trades"
             placeholder="Search trades…"
           />
         </div>
-      </details>
+      )}
 
-      {loading ? (
-        <Loading />
+      <div className="mt-5 flex items-center justify-between text-sm text-pj-slate-500">
+        <span>{loading ? "Looking…" : `${jobs.length} open ${jobs.length === 1 ? "job" : "jobs"}`}</span>
+        <span>Newest first</span>
+      </div>
+
+      {loading && jobs.length === 0 ? (
+        <div className="mt-3 space-y-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-44 animate-pulse rounded-3xl bg-white" />
+          ))}
+        </div>
       ) : jobs.length === 0 ? (
-        <Empty>
-          {q
-            ? `No open jobs match “${q}”.`
-            : mineOnly || category
-              ? "No open jobs in that trade right now — switch to “All trades” to see everything."
-              : "No open jobs right now."}
-        </Empty>
+        <div className="mt-3 rounded-3xl border border-pj-slate-200 bg-white p-8 text-center">
+          <div className="text-lg font-bold text-pj-slate-900">No open jobs here right now</div>
+          <p className="mt-1 text-sm text-pj-slate-500">
+            {q ? `Nothing matches “${q}”.` : mineOnly || category ? "Try All to see every trade." : "New jobs come in all day. We'll notify you."}
+          </p>
+          {(q || mineOnly || category) && (
+            <button onClick={() => { setQ(""); pick(undefined); }} className="mt-4 rounded-full bg-pj-blue-600 px-5 py-2.5 text-sm font-semibold text-white">
+              Show all jobs
+            </button>
+          )}
+        </div>
       ) : (
-        <div className="grid sm:grid-cols-2 gap-4">
+        <div className={`mt-3 space-y-3 transition-opacity ${loading ? "opacity-60" : ""}`}>
           {jobs.map((j) => (
-            <Card key={j.id}>
-              <div className="flex justify-between">
-                <div className="flex gap-2">
-                  {j.category && <Badge>{j.category}</Badge>}
-                  {(j.workers_needed ?? 1) > 1 && (
-                    <Badge color="amber">
-                      {Math.max(0, (j.workers_needed ?? 1) - (j.hired_count ?? 0))} of {j.workers_needed} slots left
-                    </Badge>
-                  )}
-                </div>
-                <span className="font-extrabold text-pj-slate-900">${j.budget_min ?? "?"}–{j.budget_max ?? "?"}</span>
-              </div>
-              <div className="font-semibold text-pj-slate-900 mt-2">{j.title}</div>
-              {j.description && <p className="text-sm text-pj-slate-500 mt-1 line-clamp-2">{j.description}</p>}
-              <div className="text-sm text-pj-slate-400 mt-2">
-                {[
-                  j.customer_name + (j.customer_rating ? ` ★ ${Number(j.customer_rating).toFixed(1)} (${j.customer_reviews_count ?? 0})` : " · New client"),
-                  j.location,
-                  `${j.bid_count} ${j.bid_count === 1 ? "offer" : "offers"}`,
-                ].filter(Boolean).join(" · ")}
-              </div>
-              <div className="mt-4 flex items-center gap-2">
-                {/* A multi-hire job stays open after a hire, so this provider may already have won it. */}
-                {j.i_am_hired ? (
-                  <Badge color="green">You&apos;re hired</Badge>
-                ) : j.has_my_bid ? (
-                  <Badge color="green">Offer sent</Badge>
-                ) : (
-                  <Button size="sm" onClick={() => setOfferJob(j)}>Make an offer</Button>
-                )}
-                <ShareButton
-                  path={jobSharePath(j.id)}
-                  title={j.title}
-                  text={jobShareText({
-                    title: j.title,
-                    budget: budgetText(j.budget_min, j.budget_max),
-                  })}
-                  size="sm"
-                  className="ml-auto"
-                />
-              </div>
-            </Card>
+            <JobCard key={j.id} job={j} onOpen={() => setDetail(j)} />
           ))}
         </div>
       )}
 
+      {detail && (
+        <JobSheet
+          job={detail}
+          onClose={() => setDetail(null)}
+          onOffer={() => {
+            setOfferJob(detail);
+            setDetail(null);
+          }}
+        />
+      )}
       {offerJob && <OfferModal job={offerJob} onClose={() => setOfferJob(null)} onDone={() => { setOfferJob(null); load(); }} />}
-    </>
+    </div>
+  );
+}
+
+function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition ${on ? "border-pj-slate-900 bg-pj-slate-900 text-white" : "border-pj-slate-200 bg-white text-pj-slate-700 hover:border-pj-slate-400"}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function initials(name: string) {
+  const p = name.trim().split(/\s+/);
+  return ((p[0]?.[0] ?? "") + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase() || "?";
+}
+const AV = ["#7C3AED", "#0EA5E9", "#2563EB", "#D97706", "#059669", "#DB2777"];
+function ClientDot({ name }: { name: string }) {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return (
+    <span className="grid h-8 w-8 flex-none place-items-center rounded-full text-xs font-bold text-white" style={{ background: AV[h % AV.length] }}>
+      {initials(name)}
+    </span>
+  );
+}
+const firstNameInitial = (name: string) => {
+  const p = name.trim().split(/\s+/);
+  return p.length > 1 ? `${p[0]} ${p[p.length - 1][0]}.` : p[0];
+};
+
+function StatusTag({ job }: { job: OpenJob }) {
+  if (job.i_am_hired) return <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">You&apos;re hired</span>;
+  if (job.has_my_bid) return <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">Offer sent</span>;
+  if (job.bid_count === 0) return <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">Be first</span>;
+  return <span className="rounded-full bg-pj-blue-50 px-3 py-1 text-xs font-bold text-pj-blue-700">Open</span>;
+}
+
+function JobCard({ job: j, onOpen }: { job: OpenJob; onOpen: () => void }) {
+  const budget = budgetLabel(j.budget_min, j.budget_max);
+  const left = (j.workers_needed ?? 1) > 1 ? Math.max(0, (j.workers_needed ?? 1) - (j.hired_count ?? 0)) : null;
+  return (
+    <button onClick={onOpen} className="block w-full rounded-3xl border border-pj-slate-200 bg-white p-5 text-left transition hover:border-pj-blue-300 hover:shadow-sm">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <div className="text-lg font-bold leading-snug text-pj-slate-900">{j.title}</div>
+          {j.category && <div className="mt-0.5 text-sm text-pj-slate-500">{prettyCategory(j.category)}</div>}
+        </div>
+        <div className="flex-none text-right">
+          <div className="text-xl font-extrabold text-pj-slate-900">{budget ?? "Open"}</div>
+          <div className="text-xs text-pj-slate-500">{budget ? "budget" : "to offers"}</div>
+        </div>
+      </div>
+      <div className="mt-3 space-y-1.5 text-sm text-pj-slate-600">
+        {j.location && (
+          <div className="flex items-center gap-2">
+            <Icon name="pin" className="h-4 w-4 text-pj-slate-400" />
+            {j.location}
+          </div>
+        )}
+        {j.when_text && (
+          <div className="flex items-center gap-2">
+            <Icon name="calendar" className="h-4 w-4 text-pj-slate-400" />
+            {j.when_text}
+          </div>
+        )}
+        <div className="flex items-center gap-2">
+          <Icon name="chat" className="h-4 w-4 text-pj-slate-400" />
+          {j.bid_count} {j.bid_count === 1 ? "offer" : "offers"}
+          {left !== null && <span className="text-amber-700"> · {left} of {j.workers_needed} places left</span>}
+        </div>
+      </div>
+      <div className="mt-4 flex items-center justify-between border-t border-pj-slate-100 pt-3">
+        <div className="flex items-center gap-2 text-sm text-pj-slate-600">
+          <ClientDot name={j.customer_name} />
+          {firstNameInitial(j.customer_name)}
+          {j.customer_rating ? <span>· ★ {Number(j.customer_rating).toFixed(1)}</span> : <span className="text-pj-slate-400">· New client</span>}
+        </div>
+        <StatusTag job={j} />
+      </div>
+    </button>
+  );
+}
+
+/** Job details, as in the redesign: status, title, client, where / when / how many, the budget card. */
+function JobSheet({ job: j, onClose, onOffer }: { job: OpenJob; onClose: () => void; onOffer: () => void }) {
+  const budget = budgetLabel(j.budget_min, j.budget_max);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [onClose]);
+  const can = !j.has_my_bid && !j.i_am_hired;
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/40" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label={j.title} className="h-full w-full max-w-lg overflow-y-auto bg-white p-5 sm:p-6">
+        <div className="flex items-center justify-between">
+          <button onClick={onClose} aria-label="Back" className="grid h-11 w-11 place-items-center rounded-full border border-pj-slate-200 text-pj-slate-700">
+            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+            </svg>
+          </button>
+          <ShareButton
+            path={jobSharePath(j.id)}
+            title={j.title}
+            text={jobShareText({ title: j.title, budget: budgetText(j.budget_min, j.budget_max) })}
+            size="sm"
+          />
+        </div>
+
+        <div className="mt-5 flex gap-2 text-xs font-bold">
+          <span className="rounded-full bg-pj-blue-600 px-3 py-1 text-white">Open</span>
+          {j.has_my_bid && <span className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-700">Your offer is in</span>}
+          {j.i_am_hired && <span className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-700">You&apos;re hired</span>}
+        </div>
+        <h2 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-pj-slate-900">{j.title}</h2>
+        <div className="mt-3 flex items-center gap-2 text-sm text-pj-slate-600">
+          <ClientDot name={j.customer_name} />
+          <span className="font-semibold text-pj-slate-900">{firstNameInitial(j.customer_name)}</span>
+          {j.customer_rating ? (
+            <span>· ★ {Number(j.customer_rating).toFixed(1)} ({j.customer_reviews_count ?? 0} reviews)</span>
+          ) : (
+            <span>· New client</span>
+          )}
+        </div>
+
+        <div className="mt-5 divide-y divide-pj-slate-100 border-y border-pj-slate-100">
+          <Row icon="pin" title={j.location || "Harare"} sub="Exact address shared when you're hired" />
+          <Row icon="calendar" title={j.when_text || "Flexible"} sub="When the client needs it" />
+          <Row
+            icon="users"
+            title={`${j.workers_needed ?? 1} worker${(j.workers_needed ?? 1) === 1 ? "" : "s"} needed`}
+            sub={`${j.bid_count} ${j.bid_count === 1 ? "offer" : "offers"} so far`}
+          />
+        </div>
+
+        <div className="mt-5 rounded-3xl bg-pj-blue-600 p-5 text-white">
+          <div className="text-sm font-semibold opacity-90">Job budget</div>
+          <div className="mt-1 text-4xl font-extrabold">{budget ?? "Open to offers"}</div>
+          <p className="mt-2 text-sm opacity-90">You can offer more or less. The client pays you in cash when the job is done.</p>
+          {can ? (
+            <button onClick={onOffer} className="mt-4 w-full rounded-full bg-white py-3.5 text-base font-bold text-pj-blue-700 hover:bg-pj-blue-50">
+              Make an offer
+            </button>
+          ) : (
+            <div className="mt-4 w-full rounded-full bg-white/20 py-3.5 text-center text-base font-bold">
+              {j.i_am_hired ? "You're hired on this job" : "Offer sent. We'll tell you if they pick you."}
+            </div>
+          )}
+        </div>
+
+        {j.description && (
+          <div className="mt-6">
+            <div className="text-lg font-bold text-pj-slate-900">Details</div>
+            <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed text-pj-slate-600">{j.description}</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Row({ icon, title, sub }: { icon: "pin" | "calendar" | "users"; title: string; sub: string }) {
+  return (
+    <div className="flex items-start gap-3 py-3.5">
+      <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-pj-blue-50 text-pj-blue-600">
+        <Icon name={icon} className="h-5 w-5" />
+      </span>
+      <div>
+        <div className="font-semibold text-pj-slate-900">{title}</div>
+        <div className="text-sm text-pj-slate-500">{sub}</div>
+      </div>
+    </div>
   );
 }
 

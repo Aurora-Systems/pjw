@@ -68,7 +68,7 @@ export default function PushTab() {
           />
           {c && (
             <p className="mt-2 text-xs text-pj-slate-400">
-              {c.people.toLocaleString()} people get it in their notifications. {c.push.toLocaleString()} haven&apos;t turned push off.
+              {c.people.toLocaleString()} people get it in the app, and {c.push.toLocaleString()} of them also get a push on their phone.
             </p>
           )}
         </div>
