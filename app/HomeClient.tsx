@@ -50,7 +50,8 @@ function Testimonials() {
   useEffect(() => {
     fetch("/api/testimonials")
       .then((r) => (r.ok ? r.json() : { testimonials: [] }))
-      .then((d) => setItems(d.testimonials || []))
+      // only reviews with something to say ("nnh" is not a testimonial)
+      .then((d) => setItems((d.testimonials || []).filter((t: Testimonial) => (t.comment || "").trim().split(/s+/).length >= 3)))
       .catch(() => setItems([]));
   }, []);
 
@@ -62,10 +63,10 @@ function Testimonials() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto mb-14">
           <span className="inline-block px-4 py-1.5 rounded-full bg-pj-blue-50 text-pj-blue-600 text-sm font-semibold mb-4">
-            Loved by customers
+            Reviews
           </span>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-pj-slate-900 text-balance">
-            Real reviews from real jobs
+          <h2 className="font-display text-5xl sm:text-6xl lg:text-7xl font-extrabold uppercase leading-[.95] text-pj-slate-900 text-balance">
+            What people are saying
           </h2>
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">

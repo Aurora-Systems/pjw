@@ -8,11 +8,12 @@
   white-space: nowrap;
   width: max-content;
   will-change: transform;
-  transform: translate3d(calc((var(--p, .5) - .5) * var(--dir, 1) * -38vw - 8vw), 0, 0);
+  /* the row holds its list twice; start a quarter in so both edges are always filled */
+  transform: translate3d(calc(-25% + (var(--p, .5) - .5) * var(--dir, 1) * -30vw), 0, 0);
 }
 .pjs-side-row:nth-child(even) { --dir: -1; }
 .pjs-side-item { display: inline-flex; align-items: center; gap: .5em; }
-.pjs-side-item:nth-child(odd) .pjs-side-word { color: transparent; -webkit-text-stroke: 2px currentColor; }
+.pjs-side-item:nth-child(odd) .pjs-side-word { color: #0B1A55; }
 .pjs-side-item svg { width: .45em; height: .45em; flex: none; }
 
 /* ── 2. Pinned heading ── */

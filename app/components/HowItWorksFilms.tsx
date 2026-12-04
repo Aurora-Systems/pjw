@@ -43,7 +43,7 @@ export default function HowItWorksFilms() {
   }, []);
 
   return (
-    <div className="animate-on-scroll mb-16">
+    <div className="animate-on-scroll">
       {/* POV toggle */}
       <div
         className="flex items-center justify-center gap-2 mb-6"
