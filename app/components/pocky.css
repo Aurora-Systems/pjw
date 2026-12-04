@@ -111,3 +111,8 @@
 .pj-livedot::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid #22C55E; animation: pj-ping 1.6s ease-out infinite; }
 @keyframes pj-ping { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .pj-livedot::after { animation: none; } }
+
+/* Live tracking view: floating chips over the map and the bottom sheet */
+.pj-track-chip { background: var(--pj-surface, #fff); color: var(--pj-slate-900, #0f172a); box-shadow: 0 8px 22px -10px rgba(15, 23, 42, .45); }
+.pj-track-sheet { background: var(--pj-surface, #fff); box-shadow: 0 -12px 30px -18px rgba(15, 23, 42, .35); }
+[data-pj-theme="dark"] .pj-track-chip, [data-pj-theme="dark"] .pj-track-sheet { box-shadow: 0 0 0 1px #24324d, 0 12px 30px -14px rgba(0, 0, 0, .7); }

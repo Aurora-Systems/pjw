@@ -161,13 +161,18 @@ function CustomerHome({ name, city, avatar }: { name: string; city?: string | nu
           <Link href="/account" aria-label="Your account" className="rounded-full ring-2 ring-white/70">
             <Avatar name={name} src={avatar ?? null} size={46} />
           </Link>
-          <div className="min-w-0 flex-1 text-center text-white">
-            <div className="text-xs opacity-90">My location</div>
+          <Link
+            href={today ? `/bookings/${today.id}` : "/account"}
+            aria-label={today ? "Track your job live" : "Your location"}
+            className="min-w-0 flex-1 rounded-2xl py-1 text-center text-white transition hover:bg-white/10"
+          >
+            <div className="text-xs opacity-90">{today ? "Tap to track live" : "My location"}</div>
             <div className="flex items-center justify-center gap-1 text-[15px] font-bold">
               <Icon name="pin" className="h-4 w-4 flex-none" />
               <span className="truncate">{city || "Harare"}</span>
+              {today && <span className="pj-livedot ml-1" aria-hidden="true" />}
             </div>
-          </div>
+          </Link>
           <Link href="/sos" className="pj-sos" aria-label="Emergency SOS">
             SOS
           </Link>

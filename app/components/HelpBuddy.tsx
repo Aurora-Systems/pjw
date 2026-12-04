@@ -310,7 +310,7 @@ function Buddy({ role, name }: { role: string; name: string }) {
         onTap={() => setOpen((o) => !o)}
         mood={thinking ? "thinking" : voice ? "talking" : "idle"}
         // Keep clear of the bottom tab bar, and of the sticky Continue button while posting a job.
-        avoidBottom={pathname.startsWith("/post-job") ? 150 : 104}
+        avoidBottom={pathname.startsWith("/post-job") ? 150 : pathname.startsWith("/bookings/") ? 300 : 104}
       />
 
       {/* The chat */}

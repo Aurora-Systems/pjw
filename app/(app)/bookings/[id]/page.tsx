@@ -7,6 +7,7 @@ import { api, ApiError } from "../../../lib/api";
 import { Card, Badge, Avatar, VerifiedBadge, PageHeader, Loading, inputClass } from "../../../components/ui";
 import Button from "../../../components/Button";
 import MapView from "../../../components/MapView";
+import LiveTrack from "../../../components/LiveTrack";
 import type { Booking, BookingEvent, BookingStatus } from "../../../lib/types";
 
 /** Mirrors the server state machine in app/api/bookings/[id]/route.ts (FLOW). Keep in sync. */
@@ -101,9 +102,12 @@ export default function JobTrackingPage() {
   const idx = FLOW.indexOf(booking.status);
   const paid = booking.payment_status === "paid";
   const canCancel = ["confirmed", "on_the_way", "arrived"].includes(booking.status);
+  // Clients get the full-screen tracking view while the job is live; workers keep the compact map.
+  const tracking = !isProvider && TRACKABLE.includes(booking.status);
 
   return (
     <>
+      {tracking && <LiveTrack booking={booking} name={other.name ?? "Your worker"} avatar={other.avatar} phone={other.phone} />}
       <PageHeader
         title={booking.job_title || booking.service}
         subtitle={isProvider ? "Your job — keep the client updated." : "Track your job from confirmed to complete."}
@@ -191,7 +195,7 @@ export default function JobTrackingPage() {
           </Card>
 
           {/* Live location while the job is active */}
-          {TRACKABLE.includes(booking.status) && booking.provider_lat != null && booking.provider_lng != null && (
+          {!tracking && TRACKABLE.includes(booking.status) && booking.provider_lat != null && booking.provider_lng != null && (
             <Card>
               <h2 className="font-bold text-pj-slate-900 mb-3">
                 {isProvider ? "Your location" : `Where ${other.name?.split(" ")[0] ?? "your provider"} is`}
