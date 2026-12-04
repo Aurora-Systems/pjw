@@ -81,14 +81,32 @@ export default function Footer() {
     <footer id="site-footer" className="bg-[#0B1A55] text-white">
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-8">
-        {/* Big call to action, Airtasker-style */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 pb-12 mb-12 border-b border-white/15">
-          <p className="font-display text-5xl sm:text-6xl lg:text-7xl font-extrabold uppercase leading-[.92]">
-            Get more done<br /><span className="text-[#60A5FA]">with PocketJobs</span>
-          </p>
-          <div className="flex flex-col sm:flex-row gap-3">
-            <Link href="/signup" className="inline-flex items-center justify-center rounded-full bg-pj-blue-600 px-7 py-3.5 font-semibold hover:bg-pj-blue-500">Post your job for free</Link>
-            <Link href="/jobs-in-zimbabwe" className="inline-flex items-center justify-center rounded-full bg-white px-7 py-3.5 font-semibold text-pj-blue-700 hover:bg-pj-blue-50">Earn money as a worker</Link>
+        {/* Big call to action beside the real app (home screen captured from the PocketJobs app) */}
+        <div className="grid md:grid-cols-[minmax(0,1fr)_auto] items-center gap-10 pb-12 mb-12 border-b border-white/15">
+          <div>
+            <p className="font-display text-5xl sm:text-6xl lg:text-7xl font-extrabold uppercase leading-[.92]">
+              Get more done<br /><span className="text-[#60A5FA]">with PocketJobs</span>
+            </p>
+            <p className="mt-4 max-w-md text-blue-100/80">Post a job, get offers and chat with workers, all from the app. Free on Android and iPhone.</p>
+            <div className="mt-6 flex flex-col sm:flex-row gap-3">
+              <Link href="/signup" className="inline-flex items-center justify-center rounded-full bg-pj-blue-600 px-7 py-3.5 font-semibold hover:bg-pj-blue-500">Post your job for free</Link>
+              <Link href="/jobs-in-zimbabwe" className="inline-flex items-center justify-center rounded-full bg-white px-7 py-3.5 font-semibold text-pj-blue-700 hover:bg-pj-blue-50">Earn money as a worker</Link>
+            </div>
+          </div>
+          <div className="relative mx-auto w-[230px] sm:w-[260px]">
+            <div className="absolute -inset-10 rounded-full bg-pj-blue-500/25 blur-3xl" aria-hidden="true" />
+            <div className="relative rounded-[44px] bg-[#05091f] p-[10px] shadow-[0_40px_80px_-30px_rgba(0,0,0,.8)] ring-1 ring-white/15">
+              <div className="absolute left-1/2 top-[18px] z-10 h-[22px] w-[84px] -translate-x-1/2 rounded-full bg-[#05091f]" aria-hidden="true" />
+              <div className="overflow-hidden rounded-[34px] bg-white pt-8">
+              <Image
+                src="/app-screens/home.webp"
+                alt="The PocketJobs app home screen: What do you need done? with categories like Cleaning, Gardening and Plumbing"
+                width={780}
+                height={1688}
+                className="block h-auto w-full"
+              />
+              </div>
+            </div>
           </div>
         </div>
 
