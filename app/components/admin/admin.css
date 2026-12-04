@@ -164,7 +164,7 @@
 .tone-slate { background: var(--b-slate); color: var(--t-slate); }
 
 .pja-gauges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; text-align: center; }
-.pja-gauge svg { width: 100%; max-width: 190px; height: auto; }
+.pja-gauge svg { display: block; width: 100%; max-width: 190px; height: auto; margin: 0 auto; }
 .pja-gauge b { display: block; font-size: 26px; margin-top: -34px; color: var(--a-ink); }
 .pja-gauge span { display: block; font-size: 14px; font-weight: 500; color: var(--a-ink); }
 .pja-gauge small { color: var(--a-muted); font-size: 12px; }

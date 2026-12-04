@@ -100,9 +100,9 @@ export default function AdminShell({ name, email, onLogout, children }: { name: 
       <div className="pja-shell">
         <header className="pja-head">
           <Link href="/dashboard" className="pja-logo">
-            <Image src="/pocket_jobs_logo.png" alt="" width={42} height={42} />
+            <Image src="/pocket_jobs_logo.png" alt="PocketJobs" width={42} height={42} />
             <span>
-              Pocket<b>Jobs</b> <span className="adm">admin</span>
+              Admin
             </span>
           </Link>
           <Suspense fallback={<nav className="pja-tabs" />}>
