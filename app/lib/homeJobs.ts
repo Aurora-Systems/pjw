@@ -30,7 +30,7 @@ export const homeJobs = cache(async (): Promise<HomeJob[]> => {
       LEFT JOIN categories c ON c.slug = j.category
       WHERE u.deleted_at IS NULL AND j.status <> 'cancelled'
         AND j.created_at > now() - interval '180 days'
-        AND length(j.title) BETWEEN 6 AND 70
+        AND length(trim(j.title)) BETWEEN 10 AND 70
       ORDER BY j.created_at DESC
       LIMIT 60
     `;
@@ -39,7 +39,7 @@ export const homeJobs = cache(async (): Promise<HomeJob[]> => {
       category: j.category ?? null,
       slug: j.slug ?? null,
       area: publicArea(j.location as string | null),
-      budget: budgetLabel({ budget_min: num(j.budget_min), budget_max: num(j.budget_max) }),
+      budget: budget(num(j.budget_min), num(j.budget_max)),
       status: String(j.status),
       offers: Number(j.offers ?? 0),
     }));
@@ -50,3 +50,9 @@ export const homeJobs = cache(async (): Promise<HomeJob[]> => {
 });
 
 const num = (v: unknown) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
+
+/** Some posters type the range backwards ("$20-$17"): show it low to high. */
+function budget(a: number | null, b: number | null) {
+  const [lo, hi] = a !== null && b !== null && a > b ? [b, a] : [a, b];
+  return budgetLabel({ budget_min: lo, budget_max: hi });
+}
