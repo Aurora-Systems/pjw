@@ -9,6 +9,7 @@ import { getToken } from "../lib/api";
 import { Spinner } from "../components/ui";
 import OnboardingTour from "../components/OnboardingTour";
 import HelpBuddy from "../components/HelpBuddy";
+import BottomBar from "../components/BottomBar";
 import ThemeToggle from "../components/ThemeToggle";
 import AdminShell from "../components/admin/AdminShell";
 import { ThemeProvider } from "../lib/theme";
@@ -149,10 +150,12 @@ function Shell({ children }: { children: React.ReactNode }) {
           <ThemeToggle className="ml-auto shrink-0" />
         </nav>
       </header>
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-28">{children}</main>
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-36 lg:pb-28">{children}</main>
+      {/* Phones: the redesign tab bar with the floating + */}
+      <BottomBar role={user.role} />
       {/* First-run walkthrough. Mounted here so it only appears once every gate above has passed. */}
       <OnboardingTour role={user.role} />
-      {/* "Pocket", the help buddy: answers, shows people where things are, and starts jobs for them. */}
+      {/* Pocky the porcupine, the help buddy: answers, shows people where things are, and starts jobs for them. */}
       <HelpBuddy role={user.role} name={user.full_name} />
     </div>
   );

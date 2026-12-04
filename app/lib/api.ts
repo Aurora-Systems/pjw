@@ -110,6 +110,8 @@ export const api = {
   becomeCustomer: () => request<AuthResponse>("/account/become-customer", { method: "POST", auth: true }),
 
   categories: () => request<{ categories: Category[] }>("/categories"),
+  sos: (body: { lat?: number | null; lng?: number | null; accuracy?: number | null; booking_id?: string | null; note?: string | null; kind?: "alert" | "safe" }) =>
+    request<{ ok: boolean }>("/sos", { method: "POST", body, auth: true }),
   providers: (params: { category?: string; q?: string; verified?: boolean; maxRate?: number; sort?: string } = {}) => {
     const qs = new URLSearchParams();
     if (params.category) qs.set("category", params.category);

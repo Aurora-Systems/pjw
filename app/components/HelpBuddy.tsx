@@ -5,9 +5,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { ConversationProvider, useConversation } from "@elevenlabs/react";
 import { api } from "../lib/api";
 import type { TourStep } from "./OnboardingTour";
+import { PockyBall, PockyFace } from "./Pocky";
 
 /**
- * "Pocket", the help buddy: a Help button on every signed-in page that opens a small chat.
+ * "Pocky" the porcupine, the help buddy: a little porcupine that rolls around every signed-in page
+ * and opens a small chat when tapped.
  *
  * Two brains:
  * 1. Built in (always on, free, works offline): recognises the common questions and jobs people
@@ -139,7 +141,7 @@ function Buddy({ role, name }: { role: string; name: string }) {
   const [msgs, setMsgs] = useState<Msg[]>(() => [
     {
       from: "bot",
-      text: `Hi ${name.split(" ")[0] || "there"}! I'm Pocket. Tell me what you want to do and I'll take you there${role === "customer" ? ", or describe a job and I'll start it for you" : ""}.`,
+      text: `Hi ${name.split(" ")[0] || "there"}! I'm Pocky. Tell me what you want to do and I'll take you there${role === "customer" ? ", or describe a job and I'll start it for you" : ""}.`,
     },
   ]);
   const [text, setText] = useState("");
@@ -283,42 +285,45 @@ function Buddy({ role, name }: { role: string; name: string }) {
   };
 
 
+  // Other screens open Pocky with window.dispatchEvent(new CustomEvent("pocky:open", { detail: "text" })).
+  const sendRef = useRef(send);
+  useEffect(() => {
+    sendRef.current = send;
+  });
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      setOpen(true);
+      const q = (e as CustomEvent<string | undefined>).detail;
+      if (typeof q === "string" && q.trim()) void sendRef.current(q);
+    };
+    window.addEventListener("pocky:open", onOpen);
+    return () => window.removeEventListener("pocky:open", onOpen);
+  }, []);
+
   const tips = SUGGEST[role] ?? SUGGEST.customer;
 
   return (
     <>
-      {/* The button */}
-      <button
-        type="button"
-        data-tour="help"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        aria-label={open ? "Close help" : "Open help"}
-        className={`fixed right-4 z-[90] flex items-center gap-2 rounded-full bg-pj-blue-600 p-2.5 font-semibold text-white shadow-[0_14px_30px_-10px_rgba(37,99,235,.8)] transition hover:bg-pj-blue-700 active:scale-95 sm:right-5 sm:py-3 sm:pl-3 sm:pr-5 ${
-          // The posting flow has a sticky Continue button along the bottom: sit above it.
-          pathname.startsWith("/post-job") ? "bottom-28" : "bottom-5"
-        }`}
-      >
-        <span className="relative grid h-8 w-8 place-items-center rounded-full bg-white/20">
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            {open ? <path d="M6 18 18 6M6 6l12 12" /> : <path d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.4-4 8-9 8a9.9 9.9 0 0 1-4.3-1L3 20l1.3-3.9A7.6 7.6 0 0 1 3 12c0-4.4 4-8 9-8s9 3.6 9 8Z" />}
-          </svg>
-          {voice && <span className="absolute -right-0.5 -top-0.5 h-3 w-3 animate-ping rounded-full bg-emerald-400" />}
-        </span>
-        <span className="hidden sm:inline">{open ? "Close" : "Help"}</span>
-      </button>
+      {/* Pocky: rolls around the screen; drag it anywhere, tap to chat */}
+      <PockyBall
+        open={open}
+        onTap={() => setOpen((o) => !o)}
+        talking={voice || thinking}
+        // Keep clear of the bottom tab bar, and of the sticky Continue button while posting a job.
+        avoidBottom={pathname.startsWith("/post-job") ? 150 : 104}
+      />
 
       {/* The chat */}
       {open && (
         <div
           role="dialog"
           aria-label="PocketJobs help"
-          className="fixed inset-x-3 bottom-[5.5rem] z-[90] flex max-h-[min(620px,calc(100dvh-140px))] flex-col overflow-hidden rounded-[26px] bg-white shadow-[0_30px_80px_-20px_rgba(11,26,85,.55)] ring-1 ring-pj-slate-200 sm:inset-x-auto sm:right-5 sm:w-[380px]"
+          className="fixed inset-x-3 bottom-[6.5rem] z-[96] flex max-h-[min(620px,calc(100dvh-140px))] flex-col overflow-hidden rounded-[26px] bg-white shadow-[0_30px_80px_-20px_rgba(11,26,85,.55)] ring-1 ring-pj-slate-200 sm:inset-x-auto sm:right-5 sm:w-[380px]"
         >
           <div className="flex items-center gap-3 bg-gradient-to-br from-[#0B1A55] to-pj-blue-600 px-5 py-4 text-white">
-            <span className="grid h-10 w-10 place-items-center rounded-full bg-white/15 text-lg font-extrabold">P</span>
+            <span className="grid h-12 w-12 flex-none place-items-center rounded-full bg-white p-1"><PockyFace /></span>
             <div className="min-w-0 flex-1">
-              <p className="font-bold leading-tight">Pocket</p>
+              <p className="font-bold leading-tight">Pocky</p>
               <p className="text-xs text-blue-100">
                 {voice ? (conversation.isSpeaking ? "Speaking…" : "Listening… talk to me") : ai === "on" ? "AI help, ask me anything" : "Your PocketJobs helper"}
               </p>
@@ -380,7 +385,7 @@ function Buddy({ role, name }: { role: string; name: string }) {
               <button
                 type="button"
                 onClick={toggleVoice}
-                aria-label={voice ? "Stop talking" : "Talk to Pocket"}
+                aria-label={voice ? "Stop talking" : "Talk to Pocky"}
                 className={`grid h-11 w-11 flex-none place-items-center rounded-full ${voice ? "bg-red-500 text-white" : "bg-pj-slate-100 text-pj-slate-600 hover:bg-pj-slate-200"}`}
               >
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -392,7 +397,7 @@ function Buddy({ role, name }: { role: string; name: string }) {
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder={role === "provider" ? "e.g. find plumbing jobs" : "e.g. I need my tap fixed"}
-              aria-label="Ask Pocket"
+              aria-label="Ask Pocky"
               className="min-w-0 flex-1 rounded-full bg-pj-slate-100 px-4 py-3 text-[15px] text-pj-slate-900 outline-none focus:ring-2 focus:ring-pj-blue-200"
             />
             <button type="submit" aria-label="Send" className="grid h-11 w-11 flex-none place-items-center rounded-full bg-pj-blue-600 text-white hover:bg-pj-blue-700">
