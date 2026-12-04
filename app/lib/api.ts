@@ -125,7 +125,17 @@ export const api = {
     ),
 
   myJobs: () => request<{ jobs: Job[] }>("/jobs", { auth: true }),
-  postJob: (body: Record<string, unknown>) => request<{ job: Job }>("/jobs", { method: "POST", body, auth: true }),
+  postJob: (body: Record<string, unknown>) => request<{ job: Job; notified?: number }>("/jobs", { method: "POST", body, auth: true }),
+  /** What people actually paid for this trade (null until there are enough hires). Public. */
+  priceGuide: (category: string) =>
+    request<{ guide: { low: number; typical: number; high: number; sample: number } | null }>(`/price-guide?category=${encodeURIComponent(category)}`),
+  /** Marketplace activity for the home screen (jobs today, latest jobs, recently completed). Public. */
+  activity: () =>
+    request<{
+      jobs_today: number;
+      recent_jobs: { id: string; title: string; category: string | null; icon: string | null; area: string | null; budget_min: string | null; budget_max: string | null; created_at: string }[];
+      recent_completed: { id: string; category: string | null; icon: string | null; area: string | null; rating: number | null; completed_at: string }[];
+    }>("/activity"),
   job: (id: string) => request<{ job: Job; bids: Bid[] }>(`/jobs/${id}`, { auth: true }),
   cancelJob: (id: string) =>
     request<{ job: Job }>(`/jobs/${id}`, { method: "PATCH", body: { status: "cancelled" }, auth: true }),
@@ -409,6 +419,9 @@ export const api = {
     ),
   adminBroadcastCancel: (id: string) =>
     request<{ progress: BroadcastProgress }>(`/admin/broadcasts/${id}/cancel`, { method: "POST", auth: true }),
+
+  /** A one-time signed link to the AI help agent, or enabled:false when it is not set up. */
+  helpSession: () => request<{ enabled: boolean; signedUrl?: string }>("/help/session", { auth: true }),
 
   // Mass notification (in-app + push)
   adminPushAudiences: () =>

@@ -17,6 +17,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1068.0",
     "@aws-sdk/s3-request-presigner": "^3.1068.0",
+    "@elevenlabs/react": "^1.25.0",
     "@neondatabase/serverless": "^1.1.0",
     "@sentry/nextjs": "^8.45.0",
     "@vis.gl/react-google-maps": "^1.8.3",

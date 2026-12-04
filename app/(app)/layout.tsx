@@ -8,6 +8,7 @@ import { AuthProvider, useAuth } from "../lib/auth-context";
 import { getToken } from "../lib/api";
 import { Spinner } from "../components/ui";
 import OnboardingTour from "../components/OnboardingTour";
+import HelpBuddy from "../components/HelpBuddy";
 import ThemeToggle from "../components/ThemeToggle";
 import { ThemeProvider } from "../lib/theme";
 import type { UserRole } from "../lib/types";
@@ -101,6 +102,7 @@ function Shell({ children }: { children: React.ReactNode }) {
                   <Link
                     key={l.href}
                     href={l.href}
+                    data-tour={`nav:${l.href}`}
                     className={`px-3 py-2 text-sm font-medium rounded-full transition ${active ? "text-pj-blue-700 bg-pj-blue-50" : "text-pj-slate-600 hover:text-pj-blue-600 hover:bg-pj-slate-50"}`}
                   >
                     {l.label}
@@ -128,7 +130,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           {links.map((l) => {
             const active = pathname === l.href || (l.href !== "/dashboard" && pathname.startsWith(l.href));
             return (
-              <Link key={l.href} href={l.href} className={`whitespace-nowrap px-3 py-1.5 text-sm font-medium rounded-full ${active ? "text-pj-blue-700 bg-pj-blue-50" : "text-pj-slate-600"}`}>
+              <Link key={l.href} href={l.href} data-tour={`nav:${l.href}`} className={`whitespace-nowrap px-3 py-1.5 text-sm font-medium rounded-full ${active ? "text-pj-blue-700 bg-pj-blue-50" : "text-pj-slate-600"}`}>
                 {l.label}
               </Link>
             );
@@ -137,9 +139,11 @@ function Shell({ children }: { children: React.ReactNode }) {
           <ThemeToggle className="ml-auto shrink-0" />
         </nav>
       </header>
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">{children}</main>
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-28">{children}</main>
       {/* First-run walkthrough. Mounted here so it only appears once every gate above has passed. */}
       <OnboardingTour role={user.role} />
+      {/* "Pocket", the help buddy: answers, shows people where things are, and starts jobs for them. */}
+      <HelpBuddy role={user.role} name={user.full_name} />
     </div>
   );
 }
