@@ -410,6 +410,16 @@ export const api = {
   adminBroadcastCancel: (id: string) =>
     request<{ progress: BroadcastProgress }>(`/admin/broadcasts/${id}/cancel`, { method: "POST", auth: true }),
 
+  // Mass notification (in-app + push)
+  adminPushAudiences: () =>
+    request<{ audiences: Record<"all" | "customers" | "providers" | "corporate", { people: number; push: number }> }>("/admin/push", { auth: true }),
+  adminPushSend: (body: { audience: "all" | "customers" | "providers" | "corporate"; title: string; body: string; link: "none" | "post" | "jobs-feed" | "verify" | "wallet" }) =>
+    request<{ people: number; in_app: number; push_requested: number; push_accepted: number; push_configured: boolean }>("/admin/push", {
+      method: "POST",
+      body,
+      auth: true,
+    }),
+
   conversations: () => request<{ conversations: Conversation[] }>("/conversations", { auth: true }),
   startConversation: (counterparty_id: string, job_id?: string) =>
     request<{ conversation: Conversation }>("/conversations", { method: "POST", body: { counterparty_id, job_id }, auth: true }),
