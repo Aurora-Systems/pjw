@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
+import { src } from "../../lib/photos";
 import Button from "../../components/Button";
 
 /* ─── Scroll animation observer ─── */
@@ -26,27 +27,26 @@ function useScrollAnimation() {
   return ref;
 }
 
-const CDN = "https://cdn.pocketjobs.co/web_assets";
 
 /* ─── Who we serve ─── */
 const audiences = [
   {
     title: "Households & Individuals",
     line: "Book a trusted cleaner, plumber, tutor, or handyperson for your home — no haggling, no guesswork.",
-    image: "2223.jpg",
-    alt: "A service provider helping with a task at a home",
+    image: src("cleaningGloves", 900, 700),
+    alt: "A woman in yellow gloves cleaning a bright living room",
   },
   {
     title: "Businesses & Corporates",
     line: "Source vetted teams and on-demand labour for offices, projects, and events at the scale you need.",
-    image: "2149345518.jpg",
-    alt: "Professionals collaborating on a business project",
+    image: src("hardHats", 900, 700),
+    alt: "Two women in hard hats and work overalls",
   },
   {
     title: "Skilled Workers & Freelancers",
     line: "Build a verified profile, get discovered nearby, and turn your skills into steady work opportunities.",
-    image: "2064.jpg",
-    alt: "A skilled tradesperson at work on a job",
+    image: src("carpenter", 900, 700),
+    alt: "A carpenter at work in his workshop",
   },
 ];
 
@@ -56,8 +56,8 @@ const values = [
     title: "Verified Providers",
     description:
       "Every worker is vetted, so you know exactly who you're inviting into your home or business.",
-    image: "134917.jpg",
-    alt: "A verified worker carrying out a service job",
+    image: src("uniform", 900, 700),
+    alt: "A tradesman in blue work overalls",
     icon: (
       <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 0 1-1.043 3.296 3.745 3.745 0 0 1-3.296 1.043A3.745 3.745 0 0 1 12 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 0 1-3.296-1.043 3.745 3.745 0 0 1-1.043-3.296A3.745 3.745 0 0 1 3 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 0 1 1.043-3.296 3.746 3.746 0 0 1 3.296-1.043A3.746 3.746 0 0 1 12 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 0 1 3.296 1.043 3.745 3.745 0 0 1 1.043 3.296A3.745 3.745 0 0 1 21 12Z" />
@@ -68,8 +68,8 @@ const values = [
     title: "Location-Aware Discovery",
     description:
       "Find the right help nearby. PocketJobs matches you with providers in your area — fast.",
-    image: "20668.jpg",
-    alt: "A worker travelling to a nearby job",
+    image: src("movers", 900, 700),
+    alt: "Movers riding on the back of a loaded truck",
     icon: (
       <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
@@ -81,8 +81,8 @@ const values = [
     title: "Transparent Reviews",
     description:
       "Real ratings from real jobs. Read honest feedback before you hire and book with confidence.",
-    image: "2150990731.jpg",
-    alt: "A satisfied customer after a completed job",
+    image: src("womanPhone", 900, 700),
+    alt: "A smiling woman using her phone",
     icon: (
       <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 0 0-.182.557l1.285 5.385a.562.562 0 0 1-.84.61l-4.725-2.885a.562.562 0 0 0-.586 0L6.982 20.54a.562.562 0 0 1-.84-.61l1.285-5.386a.562.562 0 0 0-.182-.557l-4.204-3.602a.562.562 0 0 1 .321-.988l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z" />
@@ -93,8 +93,8 @@ const values = [
     title: "Cash on Completion",
     description:
       "Pay your provider directly once the work is done. No platform fees on your job, no surprises.",
-    image: "17773.jpg",
-    alt: "A handover between a customer and a provider after a job",
+    image: src("sweeping", 900, 700),
+    alt: "A smiling worker sweeping a shop floor",
     icon: (
       <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z" />
@@ -174,16 +174,16 @@ export default function AboutPage() {
                 <div className="space-y-4 sm:space-y-5 pt-8">
                   <div className="relative rounded-3xl overflow-hidden shadow-xl shadow-pj-blue-900/10 aspect-[3/2]">
                     <img
-                      src={`${CDN}/2223.jpg`}
-                      alt="A service provider on a job in the community"
+                      src={src("pipes", 900)}
+                      alt="A plumber carrying lengths of pipe"
                       className="absolute inset-0 w-full h-full object-cover"
                       loading="lazy"
                     />
                   </div>
                   <div className="relative rounded-3xl overflow-hidden shadow-xl shadow-pj-blue-900/10 aspect-[3/2]">
                     <img
-                      src={`${CDN}/2064.jpg`}
-                      alt="A skilled tradesperson at work"
+                      src={src("electrician", 900)}
+                      alt="An electrician in a hard hat working on a meter box"
                       className="absolute inset-0 w-full h-full object-cover"
                       loading="lazy"
                     />
@@ -192,16 +192,16 @@ export default function AboutPage() {
                 <div className="space-y-4 sm:space-y-5">
                   <div className="relative rounded-3xl overflow-hidden shadow-xl shadow-pj-blue-900/10 aspect-[2/3]">
                     <img
-                      src={`${CDN}/97145.jpg`}
-                      alt="A worker delivering a hands-on service"
+                      src={src("gardener", 900)}
+                      alt="A woman gardening in a sunny yard"
                       className="absolute inset-0 w-full h-full object-cover"
                       loading="lazy"
                     />
                   </div>
                   <div className="relative rounded-3xl overflow-hidden shadow-xl shadow-pj-blue-900/10 aspect-[3/2]">
                     <img
-                      src={`${CDN}/2149345518.jpg`}
-                      alt="Professionals collaborating on a project"
+                      src={src("roofers", 900)}
+                      alt="Builders working on a roof"
                       className="absolute inset-0 w-full h-full object-cover"
                       loading="lazy"
                     />
@@ -235,8 +235,8 @@ export default function AboutPage() {
             <div className="animate-on-scroll group bg-white rounded-[2rem] overflow-hidden border border-pj-slate-100 shadow-xl shadow-pj-blue-900/5 flex flex-col">
               <div className="relative aspect-[16/9] overflow-hidden">
                 <img
-                  src={`${CDN}/134917.jpg`}
-                  alt="A PocketJobs provider carrying out a job"
+                  src={src("hardHatInHand", 900)}
+                  alt="A young tradesman holding a yellow hard hat"
                   className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   loading="lazy"
                 />
@@ -337,7 +337,7 @@ export default function AboutPage() {
               >
                 <div className="relative aspect-[3/2] overflow-hidden">
                   <img
-                    src={`${CDN}/${aud.image}`}
+                    src={aud.image}
                     alt={aud.alt}
                     className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     loading="lazy"
@@ -406,7 +406,7 @@ export default function AboutPage() {
               >
                 <div className="relative aspect-[3/2] overflow-hidden">
                   <img
-                    src={`${CDN}/${val.image}`}
+                    src={val.image}
                     alt={val.alt}
                     className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     loading="lazy"

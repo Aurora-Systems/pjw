@@ -7,9 +7,9 @@ import Button from "./Button";
 import { getToken } from "../lib/api";
 
 const navLinks = [
-  { label: "Categories", href: "#categories" },
-  { label: "How it works", href: "#how-it-works" },
-  { label: "Why PocketJobs", href: "#why-pocketjobs" },
+  { label: "Categories", href: "/#categories" },
+  { label: "How it works", href: "/#how-it-works" },
+  { label: "Trust & safety", href: "/#trust" },
   // Leading slash so it also works from the other pages that share this navbar.
   { label: "Get the app", href: "/#get-the-app" },
 ];

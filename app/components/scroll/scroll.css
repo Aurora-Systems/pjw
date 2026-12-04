@@ -1,0 +1,87 @@
+/* Scroll effects. Every effect reads --p (0..1) written by useScrollProgress. */
+
+/* ── 5. Sideways text ── */
+.pjs-side { overflow: hidden; }
+.pjs-side-row {
+  display: flex;
+  gap: .5em;
+  white-space: nowrap;
+  width: max-content;
+  will-change: transform;
+  transform: translate3d(calc((var(--p, .5) - .5) * var(--dir, 1) * -38vw - 8vw), 0, 0);
+}
+.pjs-side-row:nth-child(even) { --dir: -1; }
+.pjs-side-item { display: inline-flex; align-items: center; gap: .5em; }
+.pjs-side-item:nth-child(odd) .pjs-side-word { color: transparent; -webkit-text-stroke: 2px currentColor; }
+.pjs-side-item svg { width: .45em; height: .45em; flex: none; }
+
+/* ── 2. Pinned heading ── */
+.pjs-pin-word {
+  opacity: calc(.18 + .82 * clamp(0, var(--p, 1) * var(--n) * 2.2 - var(--i), 1));
+  transition: opacity .1s linear;
+}
+
+/* ── 3. 3D card zoom ── */
+.pjs-zoom { height: 230vh; --q: clamp(0, var(--p, 1) * 1.6, 1); }
+.pjs-zoom-stage {
+  position: sticky; top: 0; height: 100vh; height: 100svh;
+  display: flex; align-items: center; justify-content: center;
+  perspective: 1400px; overflow: hidden;
+}
+.pjs-zoom-card {
+  position: relative; width: 100%; height: 100%; overflow: hidden;
+  transform-origin: 50% 60%;
+  transform: rotateX(calc((1 - var(--q)) * 26deg)) scale(calc(.58 + .42 * var(--q)));
+  border-radius: calc((1 - var(--q)) * 48px);
+  box-shadow: 0 40px 120px -40px rgba(11, 26, 85, calc(.7 * (1 - var(--q))));
+  will-change: transform;
+}
+.pjs-zoom-card img { width: 100%; height: 100%; object-fit: cover; transform: scale(calc(1.18 - .18 * var(--q))); }
+.pjs-zoom-copy { opacity: clamp(0, (var(--p, 1) - .5) * 4, 1); transform: translateY(calc((1 - clamp(0, (var(--p, 1) - .5) * 4, 1)) * 40px)); }
+
+/* ── 6. Card arc carousel ── */
+.pjs-arc { height: calc(100vh + var(--n) * 38vh); --R: 1500px; --step: 10.5deg; --cw: 300px; }
+@media (max-width: 767px) { .pjs-arc { --R: 900px; --step: 13.5deg; --cw: 210px; } }
+.pjs-arc-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.pjs-arc-pivot {
+  position: absolute; left: 50%; top: calc(58% + var(--R)); width: 0; height: 0;
+  transform: rotate(calc((var(--p, 0) * (var(--n) - 1) * -1) * var(--step)));
+  will-change: transform;
+}
+.pjs-arc-card {
+  position: absolute; left: 0; top: 0; width: var(--cw);
+  transform: translate(-50%, -50%) rotate(calc(var(--i) * var(--step))) translateY(calc(var(--R) * -1));
+}
+
+/* ── 9. Focus-frame slider ── */
+.pjs-focus { height: calc(100vh + var(--n) * 30vh); }
+.pjs-focus-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; display: flex; flex-direction: column; justify-content: center; }
+.pjs-focus-strip { display: flex; gap: 28px; width: max-content; will-change: transform; }
+.pjs-focus-item { width: min(62vw, 360px); aspect-ratio: 4 / 5; flex: none; border-radius: 22px; overflow: hidden; transition: filter .2s linear; }
+.pjs-focus-item img { width: 100%; height: 100%; object-fit: cover; }
+.pjs-focus-frame { position: absolute; left: 50%; top: 50%; width: calc(min(62vw, 360px) + 36px); aspect-ratio: 4 / 5; transform: translate(-50%, -50%); pointer-events: none; }
+.pjs-focus-frame i { position: absolute; width: 38px; height: 38px; border: 4px solid #2563EB; }
+.pjs-focus-frame i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; border-top-left-radius: 14px; }
+.pjs-focus-frame i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; border-top-right-radius: 14px; }
+.pjs-focus-frame i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; border-bottom-left-radius: 14px; }
+.pjs-focus-frame i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; border-bottom-right-radius: 14px; }
+
+/* Rows of job cards drifting sideways (home "getting done") */
+@keyframes pjs-drift { to { transform: translate3d(-50%, 0, 0); } }
+.pjs-drift { display: flex; width: max-content; animation: pjs-drift var(--t, 60s) linear infinite; }
+.pjs-drift.rev { animation-direction: reverse; }
+.pjs-drift:hover { animation-play-state: paused; }
+
+/* Reduced motion: no pinning, no travel. Everything becomes a normal, scrollable layout. */
+@media (prefers-reduced-motion: reduce) {
+  .pjs-side-row { transform: none; }
+  .pjs-zoom, .pjs-arc, .pjs-focus { height: auto; }
+  .pjs-zoom-stage { position: relative; height: 70vh; }
+  .pjs-arc-stage, .pjs-focus-stage { position: relative; height: auto; padding: 24px 0; overflow-x: auto; }
+  .pjs-arc-pivot { position: static; width: auto; height: auto; transform: none; display: flex; gap: 16px; padding: 0 16px; }
+  .pjs-arc-card { position: static; transform: none; flex: none; }
+  .pjs-focus-strip { transform: none !important; padding: 0 16px; }
+  .pjs-focus-item { filter: none !important; transform: none !important; }
+  .pjs-focus-frame { display: none; }
+  .pjs-drift { animation: none; }
+}

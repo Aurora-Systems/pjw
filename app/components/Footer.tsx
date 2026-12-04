@@ -78,11 +78,20 @@ const socialLinks = [
 
 export default function Footer() {
   return (
-    <footer id="site-footer" className="bg-[#0F172A] text-white">
-      {/* Blue gradient accent stripe */}
-      <div className="h-1 bg-gradient-to-r from-pj-blue-600 via-pj-sky-500 to-pj-blue-400" />
+    <footer id="site-footer" className="bg-[#0B1A55] text-white">
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-8">
+        {/* Big call to action, Airtasker-style */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 pb-12 mb-12 border-b border-white/15">
+          <p className="font-display text-5xl sm:text-6xl lg:text-7xl font-extrabold uppercase leading-[.92]">
+            Get more done<br /><span className="text-[#60A5FA]">with PocketJobs</span>
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <Link href="/signup" className="inline-flex items-center justify-center rounded-full bg-pj-blue-600 px-7 py-3.5 font-semibold hover:bg-pj-blue-500">Post your job for free</Link>
+            <Link href="/jobs-in-zimbabwe" className="inline-flex items-center justify-center rounded-full bg-white px-7 py-3.5 font-semibold text-pj-blue-700 hover:bg-pj-blue-50">Earn money as a worker</Link>
+          </div>
+        </div>
+
         {/* Top: Logo + Description */}
         <div className="flex flex-col lg:flex-row gap-12 lg:gap-16 mb-14">
           <div className="lg:w-80 flex-shrink-0">
@@ -98,7 +107,7 @@ export default function Footer() {
                 Pocket<span className="text-pj-blue-400">Jobs</span>
               </span>
             </Link>
-            <p className="text-pj-slate-400 text-sm leading-relaxed mb-6">
+            <p className="text-blue-100/75 text-sm leading-relaxed mb-6">
               Zimbabwe&apos;s local marketplace for home services and gig work.
               Founded in Marondera by Amen Ndoro. Work made simple, opportunities made possible.
             </p>
@@ -111,7 +120,7 @@ export default function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={social.label}
-                  className="w-9 h-9 rounded-full bg-pj-slate-800 flex items-center justify-center text-pj-slate-400 hover:bg-pj-blue-600 hover:text-white transition-all duration-200"
+                  className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white/80 hover:bg-pj-blue-600 hover:text-white transition-all duration-200"
                 >
                   {social.icon}
                 </a>
@@ -128,7 +137,7 @@ export default function Footer() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 flex-1">
             {footerColumns.map((column) => (
               <div key={column.title}>
-                <h3 className="text-sm font-semibold text-white mb-4 uppercase tracking-wider">
+                <h3 className="font-display text-2xl font-bold text-white mb-4 uppercase">
                   {column.title}
                 </h3>
                 <ul className="space-y-2.5">
@@ -136,7 +145,7 @@ export default function Footer() {
                     <li key={link.label}>
                       <Link
                         href={link.href}
-                        className="text-sm text-pj-slate-400 hover:text-white hover:translate-x-0.5 inline-block transition-all duration-200"
+                        className="text-[15px] text-blue-100/75 hover:text-white hover:translate-x-0.5 inline-block transition-all duration-200"
                       >
                         {link.label}
                       </Link>
@@ -149,35 +158,35 @@ export default function Footer() {
         </div>
 
         {/* Bottom Bar */}
-        <div className="border-t border-pj-slate-800 pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div className="border-t border-white/15 pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="text-xs text-white/70">
             &copy; {new Date().getFullYear()} PocketJobs. All rights reserved.
           </p>
           <div className="flex items-center gap-6">
-            <a
+            <Link
               href="/legal/privacy"
               className="text-xs text-white/70 hover:text-white transition-colors"
             >
               Privacy Policy
-            </a>
-            <a
+            </Link>
+            <Link
               href="/legal/terms"
               className="text-xs text-white/70 hover:text-white transition-colors"
             >
               Terms of Service
-            </a>
-            <a
+            </Link>
+            <Link
               href="/legal/privacy"
               className="text-xs text-white/70 hover:text-white transition-colors"
             >
               Cookie Policy
-            </a>
-            <a
+            </Link>
+            <Link
               href="/resources/support"
               className="text-xs text-white/70 hover:text-white transition-colors"
             >
               Accessibility
-            </a>
+            </Link>
           </div>
         </div>
       </div>

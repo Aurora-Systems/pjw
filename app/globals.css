@@ -196,6 +196,12 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Condensed display face for big section headings (Barlow Condensed, self-hosted via next/font). */
+@utility font-display {
+  font-family: var(--font-barlow), "Barlow Condensed", "Arial Narrow", sans-serif;
+  letter-spacing: -0.005em;
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 8px;

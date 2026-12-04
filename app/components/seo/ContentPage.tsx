@@ -3,6 +3,7 @@ import Link from "next/link";
 import Footer from "../Footer";
 import Navbar from "../Navbar";
 import StoreBadges from "../StoreBadges";
+import ServicesBand from "../scroll/ServicesBand";
 import type { Section } from "../../lib/landing";
 
 type Crumb = { name: string; path: string };
@@ -120,6 +121,7 @@ export default function ContentPage({
           )}
         </div>
       </main>
+      <ServicesBand />
       <Footer />
     </>
   );

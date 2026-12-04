@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Poppins } from "next/font/google";
+import { Barlow_Condensed, Poppins } from "next/font/google";
 import "./globals.css";
 import { THEME_INIT_SCRIPT } from "./lib/theme";
 import AppDownloadPrompt from "./components/AppDownloadPrompt";
@@ -13,6 +13,14 @@ const poppins = Poppins({
   variable: "--font-poppins",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
+
+// Condensed display face for big section headings (Airtasker-style), also self-hosted.
+const display = Barlow_Condensed({
+  variable: "--font-barlow",
+  subsets: ["latin"],
+  weight: ["700", "800"],
   display: "swap",
 });
 
@@ -64,7 +72,7 @@ export default function RootLayout({
   return (
     // suppressHydrationWarning: the script below sets data-pj-theme on <html> before React
     // hydrates, so the server and client markup legitimately differ on that attribute.
-    <html lang="en" className={`${poppins.variable} h-full`} suppressHydrationWarning>
+    <html lang="en" className={`${poppins.variable} ${display.variable} h-full`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         {/* Home intro plays once per visit: mark <html> before the hero paints if it already ran. */}
