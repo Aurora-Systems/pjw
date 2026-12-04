@@ -2,19 +2,15 @@ import type { ReactNode } from "react";
 import HeroReel from "./HeroReel";
 import "./hero.css";
 
-export const HERO_PHOTO = "https://cdn.pocketjobs.co/web_assets/20668.jpg";
-
 /**
  * Home hero with a cinematic first-visit intro (see hero.css): the PocketJobs logo pulls together
- * on brand blue, a strip of a real photo wipes across and opens to full screen, splitting the logo,
+ * on brand blue, a strip of the worker video reel wipes across and opens to full screen, splitting the logo,
  * then the white card grows with the headline and search. `children` is the card content.
  */
 export default function HeroIntro({ children }: { children: ReactNode }) {
   return (
     <section id="pjh-hero" className="pjh flex items-center justify-center px-4 pt-24 pb-12 sm:pt-28">
       <div className="pjh-photo" aria-hidden="true">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={HERO_PHOTO} alt="" fetchPriority="high" decoding="async" />
         <HeroReel />
       </div>
 

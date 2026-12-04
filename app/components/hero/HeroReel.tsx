@@ -7,8 +7,9 @@ import { useEffect, useRef, useState } from "react";
  * every few seconds. Free stock footage from Pexels (Pexels License: free for commercial use, no
  * attribution required), streamed from Pexels' video CDN.
  *
- * Kind to data: nothing loads until the intro has finished, only the playing clip and the next one
- * have a source, phones get the 540p files, and Data Saver or reduced motion keeps the still photo.
+ * It IS the hero background: the first clip starts loading straight away and plays as soon as it
+ * can. Kind to data: only the playing clip and its neighbours have a source, phones get the 540p
+ * files, and Data Saver or reduced motion shows a still frame of the first clip instead.
  */
 const V = "https://videos.pexels.com/video-files";
 const CLIPS: { hd: string; sd: string }[] = [
@@ -22,10 +23,10 @@ const CLIPS: { hd: string; sd: string }[] = [
   { hd: "8293017/8293017-hd_1280_720_30fps", sd: "8293017/8293017-sd_960_540_30fps" }, // repairs in a kitchen
 ];
 const SHOT_SECONDS = 5;
-const INTRO_MS = 2800;
 
 export default function HeroReel() {
   const [on, setOn] = useState(false);
+  const [still, setStill] = useState(false);
   const [small, setSmall] = useState(false);
   const [i, setI] = useState(0);
   const [ready, setReady] = useState<Record<number, boolean>>({});
@@ -34,13 +35,11 @@ export default function HeroReel() {
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-    if (reduce || saveData) return;
-    const seen = document.documentElement.classList.contains("pjh-seen");
-    const t = setTimeout(() => {
-      setSmall(window.matchMedia("(max-width: 767px)").matches);
-      setOn(true);
-    }, seen ? 300 : INTRO_MS);
-    return () => clearTimeout(t);
+    /* eslint-disable react-hooks/set-state-in-effect -- reads the device once, on mount */
+    setSmall(window.matchMedia("(max-width: 767px)").matches);
+    if (reduce || saveData) setStill(true);
+    else setOn(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
   // play the current clip from the start; move on after a few seconds or when it ends
@@ -59,6 +58,19 @@ export default function HeroReel() {
     };
   }, [on, i]);
 
+  if (still) {
+    // A single frame of the first clip, no playback.
+    return (
+      <video
+        src={`${V}/${CLIPS[0].sd}.mp4#t=1`}
+        muted
+        playsInline
+        preload="metadata"
+        aria-hidden="true"
+        className="absolute inset-0 h-full w-full object-cover"
+      />
+    );
+  }
   if (!on) return null;
   const nextI = (i + 1) % CLIPS.length;
   const prevI = (i + CLIPS.length - 1) % CLIPS.length; // kept loaded so it can fade out

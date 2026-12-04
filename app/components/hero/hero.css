@@ -9,7 +9,7 @@
 .pjh { position: relative; min-height: 100svh; overflow: hidden; background: linear-gradient(160deg, #2563eb 0%, #1d4ed8 55%, #1e3a8a 100%); isolation: isolate; }
 
 /* photo + scrim */
-.pjh-photo { position: absolute; inset: 0; z-index: 1; clip-path: inset(0 0 0 0); }
+.pjh-photo { position: absolute; inset: 0; z-index: 1; clip-path: inset(0 0 0 0); background: #0B1A55; }
 .pjh-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; }
 .pjh-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(15, 23, 42, 0.35), rgba(15, 23, 42, 0.1) 40%, rgba(30, 58, 138, 0.45)); }
 
@@ -36,7 +36,7 @@
   html:not(.pjh-seen) .pjh-bot { animation: pjh-down 0.75s 1.2s cubic-bezier(0.6, 0, 0.2, 1) both; }
   html:not(.pjh-seen) .pjh-corner { animation: pjh-corner 1.3s both; }
   html:not(.pjh-seen) .pjh-photo { animation: pjh-wipe 0.5s 0.7s cubic-bezier(0.7, 0, 0.3, 1) both, pjh-open 0.75s 1.2s cubic-bezier(0.6, 0, 0.2, 1) forwards; }
-  html:not(.pjh-seen) .pjh-photo img { animation: pjh-zoom 2.4s 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  html:not(.pjh-seen) .pjh-photo video { animation: pjh-zoom 2.4s 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
   html:not(.pjh-seen) .pjh-card { animation: pjh-card 0.6s 1.75s cubic-bezier(0.7, 0, 0.2, 1) both; }
   html:not(.pjh-seen) .pjh-in > * { animation: pjh-rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   html:not(.pjh-seen) .pjh-in > *:nth-child(1) { animation-delay: 2.15s; }
