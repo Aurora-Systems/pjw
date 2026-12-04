@@ -6,6 +6,9 @@ import Footer from "./components/Footer";
 import Button from "./components/Button";
 import HowItWorksFilms from "./components/HowItWorksFilms";
 import StoreBadges from "./components/StoreBadges";
+import HeroIntro from "./components/hero/HeroIntro";
+import GetDonePanel from "./components/hero/GetDonePanel";
+import type { HomeStats } from "./lib/homeStats";
 
 /* ─── Scroll animation observer ─── */
 function useScrollAnimation() {
@@ -167,79 +170,6 @@ const features = [
   },
 ];
 
-/* ─── Hero background video (auto-advances to the next clip when one ends) ─── */
-const heroVideos = [
-  "https://cdn.pocketjobs.co/web_assets/286884_tiny.mp4",
-  "https://cdn.pocketjobs.co/web_assets/85351-590746476_tiny.mp4",
-  "https://cdn.pocketjobs.co/web_assets/86252-593601031_tiny.mp4",
-];
-
-const HERO_POSTER = "https://cdn.pocketjobs.co/web_assets/17773.jpg";
-
-/**
- * The still image paints first (it is the page's largest element, so it decides how fast the page
- * looks loaded to Google and to people on mobile data). The video is only attached after the page
- * has finished loading and the browser is idle, and never on Data Saver, 2G/3G or reduced motion.
- * Loading the video straight away made mobile pages take ~6 s to show.
- */
-function HeroVideo() {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [index, setIndex] = useState(0);
-  const [enabled, setEnabled] = useState(false);
-
-  useEffect(() => {
-    const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };
-    const slow = nav.connection?.saveData || /(^|-)(2g|3g)$/.test(nav.connection?.effectiveType ?? "");
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (slow || reduced) return;
-    const start = () => {
-      const idle = (window as Window & { requestIdleCallback?: (cb: () => void) => number }).requestIdleCallback;
-      if (idle) idle(() => setEnabled(true));
-      else setTimeout(() => setEnabled(true), 1500);
-    };
-    if (document.readyState === "complete") start();
-    else window.addEventListener("load", start, { once: true });
-    return () => window.removeEventListener("load", start);
-  }, []);
-
-  // When the clip changes, load the new source and start playing it.
-  useEffect(() => {
-    const v = videoRef.current;
-    if (!v || !enabled) return;
-    v.load();
-    const played = v.play();
-    if (played) played.catch(() => {});
-  }, [index, enabled]);
-
-  return (
-    <>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={HERO_POSTER}
-        alt=""
-        aria-hidden="true"
-        fetchPriority="high"
-        decoding="async"
-        className="absolute inset-0 w-full h-full object-cover"
-      />
-      {enabled && (
-        <video
-          ref={videoRef}
-          className="absolute inset-0 w-full h-full object-cover"
-          autoPlay
-          muted
-          playsInline
-          preload="metadata"
-          aria-hidden="true"
-          poster={HERO_POSTER}
-          src={heroVideos[index]}
-          onEnded={() => setIndex((i) => (i + 1) % heroVideos.length)}
-        />
-      )}
-    </>
-  );
-}
-
 /* ─── Testimonials (real 5-star reviews) ─── */
 type Testimonial = {
   comment: string;
@@ -293,7 +223,7 @@ function Testimonials() {
 }
 
 /* ─── Page Component ─── */
-export default function Home() {
+export default function Home({ stats = null }: { stats?: HomeStats | null }) {
   const pageRef = useScrollAnimation();
 
   return (
@@ -301,108 +231,56 @@ export default function Home() {
       <Navbar />
 
       {/* ══════════════════════════════════════════
-          HERO SECTION
+          HERO — first-visit intro (logo, photo reveal, card), then the card stays as the hero
           ══════════════════════════════════════════ */}
-      <section
-        id="hero"
-        className="relative pt-28 pb-20 lg:pt-40 lg:pb-32 overflow-hidden"
-      >
-        {/* Background video — cycles through several clips */}
-        <HeroVideo />
-        {/* Light scrim — mostly clear through the middle so the video shows */}
-        <div className="absolute inset-0 bg-gradient-to-b from-pj-slate-900/40 via-pj-slate-900/15 to-pj-slate-900/50" />
-
-        {/* Floating decorative shapes */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute top-20 left-[10%] w-72 h-72 bg-pj-blue-200/30 rounded-full blur-3xl animate-float" />
-          <div className="absolute top-40 right-[15%] w-96 h-96 bg-pj-sky-400/20 rounded-full blur-3xl animate-float-delay" />
-          <div className="absolute bottom-10 left-[30%] w-64 h-64 bg-pj-blue-100/40 rounded-full blur-3xl animate-float-slow" />
-          {/* Geometric shapes */}
-          <div className="absolute top-32 right-[25%] w-16 h-16 border-2 border-pj-blue-200/40 rounded-2xl rotate-12 animate-float" />
-          <div className="absolute top-60 left-[20%] w-10 h-10 border-2 border-pj-blue-300/30 rounded-full animate-float-delay" />
-          <div className="absolute bottom-32 right-[10%] w-12 h-12 bg-pj-blue-100/50 rounded-xl rotate-45 animate-float-slow" />
+      <HeroIntro>
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-pj-blue-50 border border-pj-blue-100 mb-5">
+          <span className="w-2 h-2 rounded-full bg-pj-blue-500 animate-pulse-soft" />
+          <span className="text-sm font-medium text-pj-blue-700">Built in Zimbabwe for Africa&apos;s workforce</span>
         </div>
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-4xl mx-auto">
-            {/* Badge */}
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-pj-blue-50 border border-pj-blue-100 mb-8 animate-fade-in">
-              <span className="w-2 h-2 rounded-full bg-pj-blue-500 animate-pulse-soft" />
-              <span className="text-sm font-medium text-pj-blue-700">
-                Built in Zimbabwe for Africa&apos;s workforce
-              </span>
+        <h1 className="text-[34px] sm:text-5xl font-extrabold text-pj-slate-900 tracking-tight leading-[1.08] mb-4 text-balance">
+          Hire trusted help in Zimbabwe. <span className="text-pj-blue-600">Right in your pocket.</span>
+        </h1>
+        <p className="text-base sm:text-lg text-pj-slate-500 max-w-xl mx-auto mb-7 leading-relaxed text-balance">
+          Cleaners, plumbers, gardeners and handymen near you, with reviews and ID checks. Post a job for free,
+          compare offers, and pay in cash when the work is done.
+        </p>
+        {/* Search: plain GET form so it works without JS and lands on /browse */}
+        <form action="/browse" method="GET">
+          <div className="flex flex-col sm:flex-row gap-2 p-2 bg-pj-slate-100 rounded-[22px]">
+            <div className="flex-1 relative">
+              <svg className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-pj-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+              </svg>
+              <input
+                type="text"
+                name="q"
+                placeholder='Try "Plumber" or "Cleaner"'
+                className="w-full pl-12 pr-4 py-3.5 text-base text-pj-slate-900 placeholder:text-pj-slate-400 bg-transparent border-0 focus:outline-none focus:ring-0"
+                id="hero-search-input"
+                aria-label="Search for a service"
+              />
             </div>
-
-            {/* Headline */}
-            <h1 className="text-4xl sm:text-5xl lg:text-7xl font-extrabold text-white tracking-tight leading-[1.1] mb-6 animate-fade-in text-balance drop-shadow-[0_2px_14px_rgba(0,0,0,0.6)]">
-              Hire trusted help in Zimbabwe.{" "}
-              <span className="gradient-text">Right in your pocket.</span>
-            </h1>
-
-            {/* Subheadline */}
-            <p className="text-lg sm:text-xl text-white/90 max-w-2xl mx-auto mb-10 leading-relaxed animate-fade-in text-balance drop-shadow-[0_1px_10px_rgba(0,0,0,0.7)]">
-              Cleaners, plumbers, gardeners and handymen near you, with reviews and ID checks. Post a job
-              for free, compare offers, and pay in cash when the work is done. Built
-              in Marondera for all of Zimbabwe.
-            </p>
-
-            {/* Search Bar — plain GET form so it works without JS and lands on /browse */}
-            <form action="/browse" method="GET" className="max-w-2xl mx-auto animate-fade-in-up">
-              <div className="flex flex-col sm:flex-row gap-3 p-2 bg-white rounded-2xl shadow-xl shadow-pj-blue-900/5 border border-pj-slate-100">
-                <div className="flex-1 relative">
-                  <svg
-                    className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-pj-slate-400"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
-                    />
-                  </svg>
-                  <input
-                    type="text"
-                    name="q"
-                    placeholder='Try "Plumber", "Solar Installer", or "Cleaner"'
-                    className="w-full pl-12 pr-4 py-3.5 text-base text-pj-slate-900 placeholder:text-pj-slate-400 bg-transparent border-0 focus:outline-none focus:ring-0"
-                    id="hero-search-input"
-                    aria-label="Search for a service"
-                  />
-                </div>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  className="sm:w-auto whitespace-nowrap"
-                  id="hero-search-btn"
-                >
-                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                  </svg>
-                  Find help
-                </Button>
-              </div>
-
-              {/* Popular searches */}
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-sm">
-                <span className="text-white/70">Popular:</span>
-                {["Cleaning", "Plumbing", "Electrical", "Moving", "Tutoring", "Gardening"].map((tag) => (
-                  <a
-                    key={tag}
-                    href={`/browse?q=${encodeURIComponent(tag)}`}
-                    className="px-3 py-1 rounded-full bg-white border border-pj-slate-200 text-pj-slate-600 hover:border-pj-blue-300 hover:text-pj-blue-600 hover:bg-pj-blue-50 cursor-pointer transition-all duration-200"
-                  >
-                    {tag}
-                  </a>
-                ))}
-              </div>
-            </form>
+            <Button type="submit" variant="primary" size="lg" className="sm:w-auto whitespace-nowrap rounded-full" id="hero-search-btn">
+              Find help
+            </Button>
           </div>
+        </form>
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm">
+          <span className="text-pj-slate-400">Popular:</span>
+          {["Cleaning", "Plumbing", "Electrical", "Moving", "Gardening"].map((tag) => (
+            <a
+              key={tag}
+              href={`/browse?q=${encodeURIComponent(tag)}`}
+              className="px-3 py-1 rounded-full border border-pj-slate-200 text-pj-slate-600 hover:border-pj-blue-300 hover:text-pj-blue-600 hover:bg-pj-blue-50 transition-all duration-200"
+            >
+              {tag}
+            </a>
+          ))}
         </div>
-      </section>
+      </HeroIntro>
+
+      <GetDonePanel stats={stats} />
 
 
       {/* ══════════════════════════════════════════

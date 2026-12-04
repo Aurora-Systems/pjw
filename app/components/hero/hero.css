@@ -1,0 +1,73 @@
+/*
+ * Home intro hero. Every element's BASE style is its final resting state; the intro is a set of
+ * keyframes with fill-mode "both" that start from the hidden state. So:
+ *  - html.pjh-seen (already played this visit) or reduced motion -> animations off -> final layout.
+ *  - The headline, search and links are real HTML from the first byte (SEO + no JS needed).
+ * Timeline (s): 0-.75 logo halves pull together · .7-1.2 photo strip wipes across ·
+ * 1.2-1.95 strip opens to full bleed and splits the logo · 1.75-2.35 card grows · 2.15-2.7 content.
+ */
+.pjh { position: relative; min-height: 100svh; overflow: hidden; background: linear-gradient(160deg, #2563eb 0%, #1d4ed8 55%, #1e3a8a 100%); isolation: isolate; }
+
+/* photo + scrim */
+.pjh-photo { position: absolute; inset: 0; z-index: 1; clip-path: inset(0 0 0 0); }
+.pjh-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; }
+.pjh-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(15, 23, 42, 0.35), rgba(15, 23, 42, 0.1) 40%, rgba(30, 58, 138, 0.45)); }
+
+/* logo: two clipped copies so the photo can split it into a top and a bottom half */
+.pjh-logo { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; pointer-events: none; opacity: 0; }
+.pjh-logo > div { grid-area: 1 / 1; display: flex; align-items: center; font-weight: 800; letter-spacing: -0.03em; color: #fff; font-size: clamp(40px, 9vw, 120px); line-height: 1; }
+.pjh-logo .pjh-top { clip-path: inset(0 0 50% 0); }
+.pjh-logo .pjh-bot { clip-path: inset(50% 0 0 0); }
+.pjh-logo .pjh-a, .pjh-logo .pjh-b { display: inline-block; }
+.pjh-logo .pjh-b { color: #bfdbfe; }
+.pjh-logo img { margin-right: 0.22em; width: 0.9em; height: 0.9em; border-radius: 0.22em; background: #fff; padding: 0.08em; }
+
+/* tiny corner labels, like the reference */
+.pjh-corner { position: absolute; z-index: 2; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.6); opacity: 0; }
+
+/* the white card */
+.pjh-card { position: relative; z-index: 3; clip-path: inset(0 0 0 0 round 28px); }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.pjh-seen) .pjh-logo { animation: pjh-logo 1.95s linear both; }
+  html:not(.pjh-seen) .pjh-a { animation: pjh-left 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  html:not(.pjh-seen) .pjh-b, html:not(.pjh-seen) .pjh-logo img { animation: pjh-right 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  html:not(.pjh-seen) .pjh-top { animation: pjh-up 0.75s 1.2s cubic-bezier(0.6, 0, 0.2, 1) both; }
+  html:not(.pjh-seen) .pjh-bot { animation: pjh-down 0.75s 1.2s cubic-bezier(0.6, 0, 0.2, 1) both; }
+  html:not(.pjh-seen) .pjh-corner { animation: pjh-corner 1.3s both; }
+  html:not(.pjh-seen) .pjh-photo { animation: pjh-wipe 0.5s 0.7s cubic-bezier(0.7, 0, 0.3, 1) both, pjh-open 0.75s 1.2s cubic-bezier(0.6, 0, 0.2, 1) forwards; }
+  html:not(.pjh-seen) .pjh-photo img { animation: pjh-zoom 2.4s 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  html:not(.pjh-seen) .pjh-card { animation: pjh-card 0.6s 1.75s cubic-bezier(0.7, 0, 0.2, 1) both; }
+  html:not(.pjh-seen) .pjh-in > * { animation: pjh-rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  html:not(.pjh-seen) .pjh-in > *:nth-child(1) { animation-delay: 2.15s; }
+  html:not(.pjh-seen) .pjh-in > *:nth-child(2) { animation-delay: 2.22s; }
+  html:not(.pjh-seen) .pjh-in > *:nth-child(3) { animation-delay: 2.29s; }
+  html:not(.pjh-seen) .pjh-in > *:nth-child(4) { animation-delay: 2.36s; }
+  html:not(.pjh-seen) .pjh-in > *:nth-child(n + 5) { animation-delay: 2.43s; }
+  /* the top bar waits until the intro is done, so it doesn't sit on the blue screen */
+  html:not(.pjh-seen) body:has(#pjh-hero) #main-navbar { animation: pjh-fade 0.5s 2.3s both; }
+}
+
+@keyframes pjh-logo { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 1; } }
+@keyframes pjh-left { from { transform: translateX(-16vw); } }
+@keyframes pjh-right { from { transform: translateX(16vw); } }
+@keyframes pjh-up { to { transform: translateY(-42vh); opacity: 0; } }
+@keyframes pjh-down { to { transform: translateY(42vh); opacity: 0; } }
+@keyframes pjh-corner { 0% { opacity: 0; } 20%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pjh-wipe { from { clip-path: inset(49.4% 100% 49.4% 0); } to { clip-path: inset(49.4% 0 49.4% 0); } }
+@keyframes pjh-open { from { clip-path: inset(49.4% 0 49.4% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes pjh-zoom { from { transform: scale(1.18); } }
+@keyframes pjh-card { 0% { clip-path: inset(49.5% 18% 49.5% 18% round 6px); opacity: 0; } 8% { opacity: 1; } 100% { clip-path: inset(0 0 0 0 round 28px); opacity: 1; } }
+@keyframes pjh-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes pjh-fade { from { opacity: 0; } }
+
+/* ---------- "Get any job done" panel ---------- */
+.pjg-sparkle { position: absolute; color: #fff; opacity: 0.9; animation: pjg-twinkle 2.6s ease-in-out infinite; }
+@keyframes pjg-twinkle { 0%, 100% { opacity: 0.25; transform: scale(0.7); } 50% { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .pjg-sparkle { animation: none; } }
+
+/* Over the photo, before the page scrolls, the top bar's dark text would vanish: make it white. */
+body:has(#pjh-hero) #main-navbar.bg-transparent :is(a, button, span):not(.bg-pj-blue-600):not(.bg-pj-blue-600 *) { color: #fff; }
+body:has(#pjh-hero) #main-navbar.bg-transparent .bg-pj-slate-700 { background-color: #fff; }
+body:has(#pjh-hero) #main-navbar.bg-transparent a:hover { background-color: rgba(255, 255, 255, 0.14); }
+body:has(#pjh-hero) #main-navbar.bg-transparent span.text-pj-blue-600 { color: #93c5fd; }

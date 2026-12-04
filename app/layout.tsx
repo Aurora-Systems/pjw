@@ -5,6 +5,7 @@ import { THEME_INIT_SCRIPT } from "./lib/theme";
 import AppDownloadPrompt from "./components/AppDownloadPrompt";
 import JsonLd from "./components/seo/JsonLd";
 import { appSchema, graph, organizationSchema, personSchema, SITE_URL, websiteSchema } from "./lib/seo";
+import { INTRO_ONCE_SCRIPT } from "./components/hero/introScript";
 
 // Poppins is self-hosted by next/font at build time (downloaded once, then served from our
 // own origin), so there's no runtime dependency on Google Fonts.
@@ -66,6 +67,8 @@ export default function RootLayout({
     <html lang="en" className={`${poppins.variable} h-full`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        {/* Home intro plays once per visit: mark <html> before the hero paints if it already ran. */}
+        <script dangerouslySetInnerHTML={{ __html: INTRO_ONCE_SCRIPT }} />
         <JsonLd data={graph(organizationSchema(), websiteSchema(), appSchema(), personSchema())} />
       </head>
       <body className="min-h-full flex flex-col font-sans antialiased">
