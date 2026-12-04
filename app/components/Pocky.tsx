@@ -5,7 +5,7 @@ import "./pocky.css";
 
 /**
  * Pocky the porcupine, the PocketJobs helper. The character art lives in public/pocky (one image
- * per pose, recoloured to the app blue, pj-blue-600 #2563EB). Pocky switches poses to look alive:
+ * per pose, recoloured to the app blue of the + button and header, #1A7FF5). Pocky switches poses to look alive:
  * glancing around, blinking, winking, facing the way she rolls, curling into a quill ball while
  * rolling, thinking while she works out an answer, and dozing off when nobody needs her.
  */
