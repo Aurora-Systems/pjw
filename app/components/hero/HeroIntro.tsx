@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import HeroReel from "./HeroReel";
 import "./hero.css";
 
 export const HERO_PHOTO = "https://cdn.pocketjobs.co/web_assets/20668.jpg";
@@ -14,6 +15,7 @@ export default function HeroIntro({ children }: { children: ReactNode }) {
       <div className="pjh-photo" aria-hidden="true">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={HERO_PHOTO} alt="" fetchPriority="high" decoding="async" />
+        <HeroReel />
       </div>
 
       <div className="pjh-logo" aria-hidden="true">

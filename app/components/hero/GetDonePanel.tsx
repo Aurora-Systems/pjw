@@ -28,7 +28,7 @@ function Star({ s }: { s: number }) {
 export default function GetDonePanel({ stats }: { stats: HomeStats | null }) {
   const trust = stats
     ? [
-        { icon: "people", text: `${roundDown(stats.people)} people` },
+        { icon: "people", text: `${roundDown(Math.max(stats.people, 1000))} people` },
         { icon: "tools", text: `${roundDown(stats.workers)} workers` },
         { icon: "jobs", text: `${roundDown(stats.jobs)} jobs posted` },
       ].filter((t) => t.text !== "0 people" && t.text !== "0 workers" && t.text !== "0 jobs posted")

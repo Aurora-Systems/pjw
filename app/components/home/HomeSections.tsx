@@ -93,7 +93,7 @@ export function TrustSafety({ stats }: { stats: HomeStats | null }) {
           </svg>
           <div className="relative overflow-hidden rounded-[46%_54%_48%_52%/52%_46%_54%_48%] aspect-[5/6] bg-pj-blue-100">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={src("armsCrossed", 1000, 1200)} alt="A tradesman in blue work overalls, arms crossed, smiling" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+            <img src={src("smilingWoman", 1000, 1200)} alt="A young woman in a work T-shirt, smiling" loading="lazy" decoding="async" className="h-full w-full object-cover" />
           </div>
           <div className="absolute -left-2 sm:-left-8 top-[14%] flex items-center gap-2 rounded-2xl bg-white px-4 py-3 shadow-xl ring-1 ring-black/5">
             <span className="grid h-9 w-9 place-items-center rounded-full bg-pj-blue-600 text-white">
@@ -156,7 +156,7 @@ export function BeYourOwnBoss({ alertTitle }: { alertTitle: string }) {
         <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-white/10" aria-hidden="true" />
         <div className="relative text-white">
           <Display className="text-[56px] sm:text-7xl lg:text-8xl">Be your own boss</Display>
-          <p className="mt-5 text-lg sm:text-xl text-blue-100 max-w-md">Whether you're a plumber, cleaner or handyman, find jobs that suit your skills and schedule.</p>
+          <p className="mt-5 text-lg sm:text-xl text-blue-100 max-w-md">Whether you&apos;re a plumber, cleaner or handyman, find jobs that suit your skills and schedule.</p>
           <ul className="mt-8 space-y-4">
             {BOSS.map((b) => (
               <li key={b} className="flex items-center gap-3 text-lg font-semibold"><Tick className="text-white" />{b}</li>

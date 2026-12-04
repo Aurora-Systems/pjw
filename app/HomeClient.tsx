@@ -110,16 +110,11 @@ export default function Home({
           HERO — first-visit intro (logo, photo reveal, card), then the card stays as the hero
           ══════════════════════════════════════════ */}
       <HeroIntro>
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-pj-blue-50 border border-pj-blue-100 mb-5">
-          <span className="w-2 h-2 rounded-full bg-pj-blue-500 animate-pulse-soft" />
-          <span className="text-sm font-medium text-pj-blue-700">Built in Zimbabwe for Africa&apos;s workforce</span>
-        </div>
-        <h1 className="text-[34px] sm:text-5xl font-extrabold text-pj-slate-900 tracking-tight leading-[1.08] mb-4 text-balance">
-          Hire trusted help in Zimbabwe. <span className="text-pj-blue-600">Right in your pocket.</span>
+        <h1 className="font-display text-[54px] sm:text-7xl font-extrabold uppercase text-pj-slate-900 leading-[.9] mb-4 text-balance">
+          Any job. <span className="text-pj-blue-600">Done today.</span>
         </h1>
         <p className="text-base sm:text-lg text-pj-slate-500 max-w-xl mx-auto mb-7 leading-relaxed text-balance">
-          Cleaners, plumbers, gardeners and handymen near you, with reviews and ID checks. Post a job for free,
-          compare offers, and pay in cash when the work is done.
+          Post your job for free and get offers from trusted workers near you. Pick the best person, pay in cash when it&apos;s done.
         </p>
         {/* Search: plain GET form so it works without JS and lands on /browse */}
         <form action="/browse" method="GET">
