@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import { api, ApiError } from "../../lib/api";
 import { useAuth } from "../../lib/auth-context";
 import { Field, inputClass } from "../../components/ui";
@@ -8,6 +9,7 @@ import Button from "../../components/Button";
 import CategoryPicker from "../../components/CategoryPicker";
 import ShareButton from "../../components/ShareButton";
 import Icon from "../../components/Icon";
+import { SkyHeader, SearchGlyph, TradeThumb, tradePhoto } from "../../components/Sky";
 import { budgetText, jobSharePath, jobShareText } from "../../lib/share";
 import { budgetLabel, prettyCategory } from "../../lib/postJob";
 import type { Category, OpenJob } from "../../lib/types";
@@ -68,38 +70,33 @@ export default function WorkPage() {
   const city = (user as { city?: string | null } | null)?.city;
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="flex items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-pj-blue-50 px-3 py-1.5 text-sm font-semibold text-pj-blue-700">
-          <Icon name="pin" className="h-4 w-4" />
-          {city || "Harare"} · open jobs
-        </span>
-        <button
-          onClick={() => setMoreTrades((v) => !v)}
-          aria-label="Filter by trade"
-          aria-expanded={moreTrades}
-          className={`grid h-11 w-11 place-items-center rounded-full border transition ${moreTrades ? "border-pj-blue-600 bg-pj-blue-600 text-white" : "border-pj-slate-200 bg-white text-pj-slate-700"}`}
-        >
-          <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
-            <path d="M4 6h16M7 12h10M10 18h4" />
-          </svg>
-        </button>
-      </div>
-
-      <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-pj-slate-900">Jobs near you</h1>
-
-      <div className="relative mt-4">
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          className={`${inputClass} !rounded-full !pl-11`}
-          placeholder="Search jobs, like “leaking tap” or “painting”"
-          aria-label="Search available jobs"
-        />
-        <svg className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-pj-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" d="m21 21-4.3-4.3M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z" />
-        </svg>
-      </div>
+    <div className="mx-auto max-w-5xl">
+      <SkyHeader name={user?.full_name ?? ""} avatar={user?.avatar_url} city={city} locationLabel="Open jobs near" accountHref="/profile">
+        <h1 className="mt-5 text-[28px] font-extrabold leading-[1.1] tracking-tight text-white sm:text-4xl">Jobs near you</h1>
+        <div className="mt-4 flex items-center gap-2 rounded-full bg-white p-1.5 pl-4 shadow-[0_10px_24px_-16px_rgba(15,23,42,.45)]">
+          <SearchGlyph className="h-5 w-5 flex-none text-pj-slate-400" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            className="min-w-0 flex-1 bg-transparent py-2.5 text-[16px] text-pj-slate-900 outline-none placeholder:text-pj-slate-400"
+            placeholder="Search jobs, like “leaking tap” or “painting”"
+            aria-label="Search available jobs"
+          />
+          <button
+            onClick={() => setMoreTrades((v) => !v)}
+            aria-label="Filter by trade"
+            aria-expanded={moreTrades}
+            className={`grid h-11 w-11 flex-none place-items-center rounded-full transition ${moreTrades ? "bg-pj-slate-900 text-white" : "bg-pj-blue-600 text-white hover:bg-pj-blue-700"}`}
+          >
+            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12" />
+              <circle cx="16" cy="6" r="2" />
+              <circle cx="10" cy="12" r="2" />
+              <circle cx="18" cy="18" r="2" />
+            </svg>
+          </button>
+        </div>
+      </SkyHeader>
 
       {/* Trade chips */}
       <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
@@ -135,7 +132,7 @@ export default function WorkPage() {
       </div>
 
       {loading && jobs.length === 0 ? (
-        <div className="mt-3 space-y-3">
+        <div className="mt-3 grid gap-3 lg:grid-cols-2">
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-44 animate-pulse rounded-3xl bg-white" />
           ))}
@@ -153,7 +150,7 @@ export default function WorkPage() {
           )}
         </div>
       ) : (
-        <div className={`mt-3 space-y-3 transition-opacity ${loading ? "opacity-60" : ""}`}>
+        <div className={`mt-3 grid gap-3 transition-opacity lg:grid-cols-2 ${loading ? "opacity-60" : ""}`}>
           {jobs.map((j) => (
             <JobCard key={j.id} job={j} onOpen={() => setDetail(j)} />
           ))}
@@ -179,7 +176,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   return (
     <button
       onClick={onClick}
-      className={`shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition ${on ? "border-pj-slate-900 bg-pj-slate-900 text-white" : "border-pj-slate-200 bg-white text-pj-slate-700 hover:border-pj-slate-400"}`}
+      className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${on ? "bg-pj-blue-600 text-white" : "bg-white text-pj-slate-700 ring-1 ring-pj-slate-200 hover:ring-pj-blue-300"}`}
     >
       {children}
     </button>
@@ -216,9 +213,10 @@ function JobCard({ job: j, onOpen }: { job: OpenJob; onOpen: () => void }) {
   const budget = budgetLabel(j.budget_min, j.budget_max);
   const left = (j.workers_needed ?? 1) > 1 ? Math.max(0, (j.workers_needed ?? 1) - (j.hired_count ?? 0)) : null;
   return (
-    <button onClick={onOpen} className="block w-full rounded-3xl border border-pj-slate-200 bg-white p-5 text-left transition hover:border-pj-blue-300 hover:shadow-sm">
+    <button onClick={onOpen} className="block h-full w-full rounded-3xl bg-white p-5 text-left ring-1 ring-pj-slate-200 transition hover:-translate-y-0.5 hover:ring-pj-blue-300">
       <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
+        <TradeThumb slug={j.category} size={52} />
+        <div className="min-w-0 flex-1">
           <div className="text-lg font-bold leading-snug text-pj-slate-900">{j.title}</div>
           {j.category && <div className="mt-0.5 text-sm text-pj-slate-500">{prettyCategory(j.category)}</div>}
         </div>
@@ -267,23 +265,39 @@ function JobSheet({ job: j, onClose, onOffer }: { job: OpenJob; onClose: () => v
     return () => window.removeEventListener("keydown", k);
   }, [onClose]);
   const can = !j.has_my_bid && !j.i_am_hired;
+  const hero = tradePhoto(j.category, true);
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/40" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={j.title} className="h-full w-full max-w-lg overflow-y-auto bg-white p-5 sm:p-6">
-        <div className="flex items-center justify-between">
-          <button onClick={onClose} aria-label="Back" className="grid h-11 w-11 place-items-center rounded-full border border-pj-slate-200 text-pj-slate-700">
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
-            </svg>
-          </button>
-          <ShareButton
-            path={jobSharePath(j.id)}
-            title={j.title}
-            text={jobShareText({ title: j.title, budget: budgetText(j.budget_min, j.budget_max) })}
-            size="sm"
-          />
+    <div className="fixed inset-0 z-[70] flex justify-end bg-black/40" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label={j.title} className="h-full w-full max-w-lg overflow-y-auto bg-white">
+        <div className="relative h-60 bg-pj-blue-50 sm:h-64">
+          {hero ? (
+            // eslint-disable-next-line @next/next/no-img-element -- local trade photo
+            <img src={hero} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <div className="pj-sky h-full w-full" />
+          )}
+          <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4">
+            <button onClick={onClose} aria-label="Back" className="grid h-11 w-11 place-items-center rounded-full bg-black/45 text-white backdrop-blur">
+              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+              </svg>
+            </button>
+            <div className="flex items-center gap-2">
+              <Link href="/sos" className="pj-sos" aria-label="Emergency SOS">
+                SOS
+              </Link>
+              <span className="rounded-full bg-white">
+                <ShareButton
+                  path={jobSharePath(j.id)}
+                  title={j.title}
+                  text={jobShareText({ title: j.title, budget: budgetText(j.budget_min, j.budget_max) })}
+                  size="sm"
+                />
+              </span>
+            </div>
+          </div>
         </div>
-
+        <div className="relative -mt-7 rounded-t-[28px] bg-white px-5 pb-6 pt-1 sm:px-6">
         <div className="mt-5 flex gap-2 text-xs font-bold">
           <span className="rounded-full bg-pj-blue-600 px-3 py-1 text-white">Open</span>
           {j.has_my_bid && <span className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-700">Your offer is in</span>}
@@ -331,6 +345,7 @@ function JobSheet({ job: j, onClose, onOffer }: { job: OpenJob; onClose: () => v
             <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed text-pj-slate-600">{j.description}</p>
           </div>
         )}
+        </div>
       </div>
     </div>
   );
@@ -382,7 +397,7 @@ function OfferModal({ job, onClose, onDone }: { job: OpenJob; onClose: () => voi
   };
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/40 z-[70] flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-white rounded-2xl p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
         {confirmingBoost ? (
           <>

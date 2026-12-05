@@ -98,9 +98,9 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-pj-slate-50">
       <header className="sticky top-0 z-40 bg-white border-b border-pj-slate-100">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-6">
-            <Link href="/dashboard" className="flex items-center gap-2">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-4 xl:gap-6">
+            <Link href="/dashboard" className="flex shrink-0 items-center gap-2">
               <Image src="/pocket_jobs_logo.png" alt="PocketJobs" width={30} height={30} className="rounded-md" />
               <span className="text-lg font-bold text-pj-slate-900 tracking-tight hidden sm:inline">
                 Pocket<span className="text-pj-blue-600">Jobs</span>
@@ -124,7 +124,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="flex items-center gap-3">
             <ThemeToggle className="hidden sm:inline-flex" />
-            <div className="text-right hidden sm:block">
+            <div className="text-right hidden sm:block lg:hidden xl:block">
               <div className="max-w-[140px] truncate text-sm font-semibold text-pj-slate-900 leading-tight">{user.full_name}</div>
               <div className="text-xs text-pj-slate-400 capitalize">{user.role}</div>
             </div>
@@ -136,8 +136,8 @@ function Shell({ children }: { children: React.ReactNode }) {
             </button>
           </div>
         </div>
-        {/* mobile nav */}
-        <nav className="lg:hidden flex items-center gap-1 overflow-x-auto px-4 pb-2">
+        {/* mobile nav: hidden on the home screen, which has its own shortcuts and the tab bar */}
+        <nav className={`${pathname === "/dashboard" ? "hidden" : "flex"} lg:hidden items-center gap-1 overflow-x-auto px-4 pb-2`}>
           {links.map((l) => {
             const active = pathname === l.href || (l.href !== "/dashboard" && pathname.startsWith(l.href));
             return (

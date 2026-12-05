@@ -11,6 +11,7 @@ import Button from "../../components/Button";
 import Icon from "../../components/Icon";
 import AdminOverview from "../../components/admin/AdminOverview";
 import { PockyFace } from "../../components/Pocky";
+import { SkyHeader, SearchGlyph, TRADE_PHOTOS, TradeThumb, tradePhoto } from "../../components/Sky";
 import { agoShort, budgetLabel, money, prettyCategory } from "../../lib/postJob";
 import type {
   Booking,
@@ -38,18 +39,6 @@ function greeting() {
   return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 }
 
-/** Real photos for the round trade buttons (public/trades). "More" opens the full list. */
-const TRADE_PHOTOS: { slug: string; label: string }[] = [
-  { slug: "plumbing", label: "Plumbing" },
-  { slug: "electrical", label: "Electrical" },
-  { slug: "cleaning", label: "Cleaning" },
-  { slug: "gardening", label: "Garden" },
-  { slug: "moving", label: "Moving" },
-  { slug: "hair-styling", label: "Barber" },
-  { slug: "handyman", label: "Handyman" },
-];
-const HAS_PHOTO = new Set(TRADE_PHOTOS.map((t) => t.slug));
-
 /** Words people type, mapped to the trade they mean, so "leaking geyser" finds Plumbing. */
 const WORDS: [RegExp, string][] = [
   [/plumb|tap|leak|geyser|drain|toilet|pipe|sink|shower|borehole|tank|burst/i, "plumbing"],
@@ -71,26 +60,6 @@ const LIVE_WORD: Record<string, string> = {
   in_progress: "is working on it",
 };
 const STEP: Record<string, number> = { pending: 0, confirmed: 1, on_the_way: 2, arrived: 3, in_progress: 3 };
-
-function SearchGlyph({ className = "h-5 w-5" }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-      <circle cx="11" cy="11" r="6.5" />
-      <path d="m16 16 4.5 4.5" />
-    </svg>
-  );
-}
-
-function TradeDot({ slug }: { slug: string }) {
-  if (HAS_PHOTO.has(slug)) {
-    return <Image src={`/trades/${slug}.jpg`} alt="" width={36} height={36} className="h-9 w-9 flex-none rounded-full object-cover" />;
-  }
-  return (
-    <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-pj-blue-50 text-pj-blue-600">
-      <Icon name="briefcase" className="h-5 w-5" />
-    </span>
-  );
-}
 
 /**
  * Client home, from the app redesign: blue sky header with your area and the SOS button, one
@@ -155,67 +124,59 @@ function CustomerHome({ name, city, avatar }: { name: string; city?: string | nu
 
   return (
     <>
-      {/* Sky header: runs to the screen edges on phones */}
-      <section className="pj-sky -mx-4 -mt-8 px-4 pb-5 pt-5 sm:mx-0 sm:mt-0 sm:rounded-[32px] sm:px-6 sm:pt-6">
-        <div className="flex items-center gap-3">
-          <Link href="/account" aria-label="Your account" className="rounded-full ring-2 ring-white/70">
-            <Avatar name={name} src={avatar ?? null} size={46} />
-          </Link>
-          <Link
-            href={today ? `/bookings/${today.id}` : "/account"}
-            aria-label={today ? "Track your job live" : "Your location"}
-            className="min-w-0 flex-1 rounded-2xl py-1 text-center text-white transition hover:bg-white/10"
+      <SkyHeader
+        name={name}
+        avatar={avatar}
+        city={city}
+        locationLabel={today ? "Tap to track live" : "My location"}
+        locationHref={today ? `/bookings/${today.id}` : undefined}
+        live={!!today}
+      >
+        <div className="lg:mt-4 lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-end lg:gap-10">
+          <div>
+            <p className="mt-5 text-sm text-white/90 lg:text-base">
+              {greeting()}, {first}
+            </p>
+            <h1 className="text-[28px] font-extrabold leading-[1.1] tracking-tight text-white sm:text-4xl lg:text-5xl">What do you need done today?</h1>
+
+            <form
+              className="mt-4 flex items-center gap-2 rounded-full bg-white p-1.5 pl-4 shadow-[0_10px_24px_-16px_rgba(15,23,42,.45)] lg:mt-6 lg:p-2 lg:pl-5"
+              onSubmit={(e) => {
+                e.preventDefault();
+                startPost(bestTrade);
+              }}
+            >
+              <SearchGlyph className="h-5 w-5 flex-none text-pj-slate-400" />
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search a job, trade or worker"
+                aria-label="What do you need done?"
+                className="min-w-0 flex-1 bg-transparent py-2.5 text-[16px] text-pj-slate-900 outline-none placeholder:text-pj-slate-400 lg:text-lg"
+              />
+              <button type="submit" aria-label="Start posting this job" className="grid h-11 w-11 flex-none place-items-center rounded-full bg-pj-blue-600 text-white hover:bg-pj-blue-700 lg:h-12 lg:w-12">
+                <Icon name="arrow" className="h-5 w-5" strokeWidth={2.2} />
+              </button>
+            </form>
+          </div>
+
+          <button
+            type="button"
+            onClick={askPocky}
+            className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-white px-3 py-2.5 text-left text-sm text-pj-slate-700 shadow-[0_10px_24px_-18px_rgba(15,23,42,.45)] transition lg:mt-0 lg:gap-4 lg:rounded-3xl lg:p-5 lg:text-base lg:hover:-translate-y-0.5"
           >
-            <div className="text-xs opacity-90">{today ? "Tap to track live" : "My location"}</div>
-            <div className="flex items-center justify-center gap-1 text-[15px] font-bold">
-              <Icon name="pin" className="h-4 w-4 flex-none" />
-              <span className="truncate">{city || "Harare"}</span>
-              {today && <span className="pj-livedot ml-1" aria-hidden="true" />}
-            </div>
-          </Link>
-          <Link href="/sos" className="pj-sos" aria-label="Emergency SOS">
-            SOS
-          </Link>
-        </div>
-
-        <p className="mt-5 text-sm text-white/90">
-          {greeting()}, {first}
-        </p>
-        <h1 className="text-[28px] font-extrabold leading-[1.1] tracking-tight text-white sm:text-4xl">What do you need done today?</h1>
-
-        <form
-          className="mt-4 flex items-center gap-2 rounded-full bg-white p-1.5 pl-4 shadow-[0_10px_24px_-16px_rgba(15,23,42,.45)]"
-          onSubmit={(e) => {
-            e.preventDefault();
-            startPost(bestTrade);
-          }}
-        >
-          <SearchGlyph className="h-5 w-5 flex-none text-pj-slate-400" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search a job, trade or worker"
-            aria-label="What do you need done?"
-            className="min-w-0 flex-1 bg-transparent py-2.5 text-[16px] text-pj-slate-900 outline-none placeholder:text-pj-slate-400"
-          />
-          <button type="submit" aria-label="Start posting this job" className="grid h-11 w-11 flex-none place-items-center rounded-full bg-pj-blue-600 text-white hover:bg-pj-blue-700">
-            <Icon name="arrow" className="h-5 w-5" strokeWidth={2.2} />
+            <span className="grid h-11 w-11 flex-none place-items-center rounded-full bg-pj-blue-50 p-0.5 lg:h-24 lg:w-24 lg:p-1.5">
+              <PockyFace pose="happy" />
+            </span>
+            <span>
+              <span className="hidden text-lg font-extrabold text-pj-slate-900 lg:block">Ask Pocky</span>
+              <span className="lg:hidden">Not sure who you need? </span>
+              <strong className="text-pj-blue-600 lg:hidden">Ask Pocky, your helper</strong>
+              <span className="hidden text-pj-slate-600 lg:block">Not sure who you need? Tell Pocky the problem and she&apos;ll find the right worker and a fair price.</span>
+            </span>
           </button>
-        </form>
-
-        <button
-          type="button"
-          onClick={askPocky}
-          className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-white px-3 py-2.5 text-left text-sm text-pj-slate-700 shadow-[0_10px_24px_-18px_rgba(15,23,42,.45)]"
-        >
-          <span className="grid h-11 w-11 flex-none place-items-center rounded-full bg-pj-blue-50 p-0.5">
-            <PockyFace />
-          </span>
-          <span>
-            Not sure who you need? <strong className="text-pj-blue-600">Ask Pocky, your helper</strong>
-          </span>
-        </button>
-      </section>
+        </div>
+      </SkyHeader>
 
       {/* Live search results */}
       {query && (
@@ -223,7 +184,7 @@ function CustomerHome({ name, city, avatar }: { name: string; city?: string | nu
           {tradeHits.length > 0 && <p className="px-4 pb-1 pt-3 text-xs font-semibold text-pj-slate-500">Kinds of work</p>}
           {tradeHits.map((c) => (
             <button key={c.id} type="button" onClick={() => startPost(c.slug)} className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-pj-slate-50">
-              <TradeDot slug={c.slug} />
+              <TradeThumb slug={c.slug} size={36} className="rounded-full" />
               <span className="font-medium text-pj-slate-900">{c.name}</span>
             </button>
           ))}
@@ -420,55 +381,249 @@ function CustomerHome({ name, city, avatar }: { name: string; city?: string | nu
 }
 
 /* ---------------- Provider ---------------- */
+const shortName = (n: string) => {
+  const p = n.trim().split(/\s+/);
+  return p.length > 1 ? `${p[0]} ${p[p.length - 1][0]}.` : p[0];
+};
+
+/** A job in the worker's list, as in the redesign: trade photo, client, title, price, tags, Make an offer. */
+function JobTile({ j }: { j: OpenJob }) {
+  const budget = budgetLabel(j.budget_min, j.budget_max);
+  const tags = [j.when_text, j.location?.split(",")[0], `${j.bid_count} ${j.bid_count === 1 ? "offer" : "offers"}`].filter(Boolean) as string[];
+  return (
+    <Link href={`/work?job=${j.id}`} className="block rounded-3xl bg-white p-4 ring-1 ring-pj-slate-200 transition hover:-translate-y-0.5 hover:ring-pj-blue-300">
+      <div className="flex items-center gap-3">
+        <TradeThumb slug={j.category} size={48} />
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-xs text-pj-slate-500">
+            {shortName(j.customer_name)}
+            {j.customer_rating ? ` · ★ ${Number(j.customer_rating).toFixed(1)}` : " · New client"}
+          </div>
+          <div className="truncate font-bold text-pj-slate-900">{j.title}</div>
+        </div>
+      </div>
+      <div className="mt-3 text-xl font-extrabold text-pj-slate-900">
+        {budget ?? "Open to offers"} {budget && <span className="text-sm font-medium text-pj-slate-500">budget</span>}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {j.category && <span className="rounded-full bg-pj-blue-50 px-2.5 py-1 text-xs font-semibold text-pj-blue-700">{prettyCategory(j.category)}</span>}
+        {tags.map((t) => (
+          <span key={t} className="max-w-[14rem] truncate rounded-full bg-pj-slate-100 px-2.5 py-1 text-xs font-medium text-pj-slate-600">
+            {t}
+          </span>
+        ))}
+      </div>
+      <div className="mt-3 flex items-center justify-between border-t border-pj-slate-100 pt-3">
+        <span className={`text-xs font-bold ${j.has_my_bid || j.i_am_hired || j.bid_count === 0 ? "text-emerald-600" : "text-pj-slate-500"}`}>
+          {j.i_am_hired ? "You're hired" : j.has_my_bid ? "Offer sent" : j.bid_count === 0 ? "Be the first" : "Open"}
+        </span>
+        <span className="rounded-full bg-pj-blue-600 px-4 py-2 text-sm font-semibold text-white">{j.has_my_bid || j.i_am_hired ? "View job" : "Make an offer"}</span>
+      </div>
+    </Link>
+  );
+}
+
+/**
+ * Worker home, from the app redesign: blue sky header with search and this week's earnings, trade
+ * chips, one featured job picked for you, then the list of open jobs. On desktop the shortcuts sit
+ * in a side column.
+ */
 function ProviderHome() {
+  const { user } = useAuth();
   const [data, setData] = useState<ProviderDashboard | null>(null);
   const [jobs, setJobs] = useState<OpenJob[]>([]);
+  const [q, setQ] = useState("");
+  const [chip, setChip] = useState<string | null>(null);
   useEffect(() => {
-    Promise.all([api.providerDashboard(), api.providerOpenJobs()]).then(([d, j]) => {
+    Promise.all([api.providerDashboard(), api.providerOpenJobs().catch(() => ({ jobs: [] as OpenJob[] }))]).then(([d, j]) => {
       setData(d);
-      setJobs(j.jobs.slice(0, 6));
+      setJobs(j.jobs);
     });
   }, []);
-  if (!data) return <Loading />;
-  const rating = data.profile?.rating && Number(data.profile.rating) > 0 ? data.profile.rating : "New";
-  return (
-    <>
-      <PageHeader title="Your work" subtitle="Your jobs, offers and earnings at a glance." action={<Button href="/work">Find work</Button>} />
-      <div className="relative mb-4 overflow-hidden rounded-[24px] bg-gradient-to-br from-[#0B1A55] to-pj-blue-600 p-6 text-white">
-        <p className="text-xs font-bold uppercase tracking-wider text-blue-200">This week</p>
-        <p className="mt-1 font-display text-5xl font-extrabold">{money(data.week_earnings) ?? "$0"}</p>
-        <p className="text-sm text-blue-100">
-          {data.week_jobs ?? 0} {(data.week_jobs ?? 0) === 1 ? "job" : "jobs"} completed
-        </p>
-      </div>
-      <div className="mb-8 grid grid-cols-3 gap-3">
-        <Stat value={data.active} label="Active jobs" />
-        <Stat value={data.bids_out} label="Offers out" />
-        <Stat value={rating} label="Rating" />
-      </div>
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-lg font-bold text-pj-slate-900">New jobs near you</h2>
-        <Link href="/work" className="text-sm font-semibold text-pj-blue-600">
-          See all
+  if (!data || !user) return <Loading />;
+
+  const rating = data.profile?.rating && Number(data.profile.rating) > 0 ? `★ ${Number(data.profile.rating).toFixed(1)}` : "New";
+  const counts = new Map<string, number>();
+  for (const j of jobs) if (j.category) counts.set(j.category, (counts.get(j.category) ?? 0) + 1);
+  const chips = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([s]) => s);
+
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const list = jobs.filter((j) => {
+    if (chip && j.category !== chip) return false;
+    if (!words.length) return true;
+    const hay = [j.title, j.description, j.location, j.when_text, prettyCategory(j.category), j.customer_name].join(" ").toLowerCase();
+    return words.every((w) => hay.includes(w));
+  });
+  const featured = list.find((j) => !j.has_my_bid && !j.i_am_hired);
+  const rest = list.filter((j) => j !== featured);
+  const filtered = !!(words.length || chip);
+  const featPhoto = featured ? tradePhoto(featured.category, true) : null;
+  const featBudget = featured ? budgetLabel(featured.budget_min, featured.budget_max) : null;
+
+  const stats = (
+    <div className="rounded-3xl bg-white p-4 text-pj-slate-900 shadow-[0_14px_30px_-20px_rgba(15,23,42,.5)] lg:p-5">
+      <div className="flex items-end justify-between">
+        <div>
+          <div className="text-xs font-semibold uppercase tracking-wide text-pj-slate-500">This week</div>
+          <div className="text-3xl font-extrabold tracking-tight">{money(data.week_earnings) ?? "$0"}</div>
+          <div className="text-sm text-pj-slate-500">
+            {data.week_jobs ?? 0} {(data.week_jobs ?? 0) === 1 ? "job" : "jobs"} done
+          </div>
+        </div>
+        <Link href="/earnings" className="rounded-full bg-pj-blue-50 px-3 py-1.5 text-sm font-semibold text-pj-blue-700">
+          Wallet →
         </Link>
       </div>
-      {jobs.length === 0 ? (
-        <Empty>No open jobs right now. We&apos;ll alert you when one is posted near you.</Empty>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {jobs.map((j) => (
-            <Link key={j.id} href={`/work?job=${j.id}`} className="rounded-2xl bg-white p-4 ring-1 ring-pj-slate-200 transition hover:-translate-y-0.5 hover:ring-pj-blue-300">
-              <div className="flex items-start justify-between gap-3">
-                {j.category ? <Badge>{prettyCategory(j.category)}</Badge> : <span />}
-                <span className="whitespace-nowrap font-extrabold text-pj-slate-900">{budgetLabel(j.budget_min, j.budget_max) ?? "Open to offers"}</span>
-              </div>
-              <div className="mt-2 font-semibold text-pj-slate-900">{j.title}</div>
-              <div className="text-sm text-pj-slate-500">{[j.location, j.when_text].filter(Boolean).join(" · ")}</div>
-              {j.has_my_bid && <div className="mt-2 text-xs font-bold text-emerald-600">Offer sent</div>}
-            </Link>
-          ))}
+      <div className="mt-3 grid grid-cols-3 divide-x divide-pj-slate-100 rounded-2xl bg-pj-slate-50 py-2.5 text-center">
+        <Link href="/schedule">
+          <div className="text-lg font-extrabold">{data.active}</div>
+          <div className="text-xs text-pj-slate-500">Active jobs</div>
+        </Link>
+        <Link href="/my-bids">
+          <div className="text-lg font-extrabold">{data.bids_out}</div>
+          <div className="text-xs text-pj-slate-500">Offers out</div>
+        </Link>
+        <Link href="/profile">
+          <div className="text-lg font-extrabold">{rating}</div>
+          <div className="text-xs text-pj-slate-500">Rating</div>
+        </Link>
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      <SkyHeader name={user.full_name} avatar={user.avatar_url} city={user.city} locationLabel="Jobs near" accountHref="/profile">
+        <div className="lg:mt-4 lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-end lg:gap-10">
+          <div>
+            <p className="mt-5 text-sm text-white/90 lg:text-base">
+              {greeting()}, {user.full_name.split(" ")[0]}
+            </p>
+            <h1 className="text-[28px] font-extrabold leading-[1.1] tracking-tight text-white sm:text-4xl lg:text-5xl">Find your next job</h1>
+            <label className="mt-4 flex items-center gap-2 rounded-full bg-white p-1.5 pl-4 shadow-[0_10px_24px_-16px_rgba(15,23,42,.45)] lg:mt-6 lg:p-2 lg:pl-5">
+              <SearchGlyph className="h-5 w-5 flex-none text-pj-slate-400" />
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search jobs, areas, trades"
+                aria-label="Search jobs"
+                className="min-w-0 flex-1 bg-transparent py-2.5 text-[16px] text-pj-slate-900 outline-none placeholder:text-pj-slate-400 lg:text-lg"
+              />
+              <Link href="/work" aria-label="All jobs and filters" className="grid h-11 w-11 flex-none place-items-center rounded-full bg-pj-blue-600 text-white hover:bg-pj-blue-700 lg:h-12 lg:w-12">
+                <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12" />
+                  <circle cx="16" cy="6" r="2" />
+                  <circle cx="10" cy="12" r="2" />
+                  <circle cx="18" cy="18" r="2" />
+                </svg>
+              </Link>
+            </label>
+          </div>
+          <div className="mt-4 lg:mt-0">{stats}</div>
         </div>
-      )}
+      </SkyHeader>
+
+      <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+        {[null, ...chips].map((c) => (
+          <button
+            key={c ?? "all"}
+            type="button"
+            onClick={() => setChip(c)}
+            className={`flex-none rounded-full px-4 py-2 text-sm font-semibold transition ${chip === c ? "bg-pj-blue-600 text-white" : "bg-white text-pj-slate-700 ring-1 ring-pj-slate-200 hover:ring-pj-blue-300"}`}
+          >
+            {c ? prettyCategory(c) : "All jobs"}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div>
+          {featured && (
+            <section className="mb-6">
+              <h2 className="mb-3 text-lg font-bold text-pj-slate-900">Picked for you</h2>
+              <Link href={`/work?job=${featured.id}`} className="pj-feat relative block overflow-hidden rounded-[28px] p-5 text-white transition hover:-translate-y-0.5">
+                {featPhoto && (
+                  // eslint-disable-next-line @next/next/no-img-element -- local photo used as a soft backdrop
+                  <img src={featPhoto} alt="" className="absolute inset-0 h-full w-full object-cover opacity-25 mix-blend-luminosity" />
+                )}
+                <div className="relative">
+                  <div className="text-sm opacity-90">
+                    {shortName(featured.customer_name)}
+                    {featured.customer_rating ? ` · ★ ${Number(featured.customer_rating).toFixed(1)}` : " · New client"}
+                  </div>
+                  <div className="mt-1 text-2xl font-extrabold leading-tight">{featured.title}</div>
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {[prettyCategory(featured.category), featured.when_text, featured.location?.split(",")[0], `${featured.bid_count} ${featured.bid_count === 1 ? "offer" : "offers"}`]
+                      .filter((t): t is string => !!t)
+                      .map((t) => (
+                        <span key={t} className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold backdrop-blur">
+                          {t}
+                        </span>
+                      ))}
+                  </div>
+                  <div className="mt-4 flex items-end justify-between gap-3">
+                    <div className="text-3xl font-extrabold">
+                      {featBudget ?? "Open"} <span className="text-sm font-medium opacity-90">{featBudget ? "budget" : "to offers"}</span>
+                    </div>
+                    <span className="flex-none rounded-full bg-white px-4 py-2.5 text-sm font-bold text-pj-blue-700">View job ↗</span>
+                  </div>
+                </div>
+              </Link>
+            </section>
+          )}
+
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-lg font-bold text-pj-slate-900">{filtered ? `${list.length} matching ${list.length === 1 ? "job" : "jobs"}` : "Job list"}</h2>
+            <Link href="/work" className="text-sm font-semibold text-pj-blue-600">
+              See all
+            </Link>
+          </div>
+          {list.length === 0 ? (
+            <Empty>{filtered ? "No jobs match that yet. We'll alert you when one is posted near you." : "No open jobs right now. We'll alert you when one is posted near you."}</Empty>
+          ) : (
+            <div className="grid gap-3 xl:grid-cols-2">
+              {rest.slice(0, 12).map((j) => (
+                <JobTile key={j.id} j={j} />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <aside className="space-y-4">
+          <div className="rounded-3xl bg-white p-2 ring-1 ring-pj-slate-200">
+            {[
+              { href: "/my-bids", icon: "megaphone" as const, t: "My offers", s: `${data.bids_out} waiting for an answer` },
+              { href: "/schedule", icon: "calendar" as const, t: "Schedule", s: `${data.active} active ${data.active === 1 ? "job" : "jobs"}` },
+              { href: "/earnings", icon: "cash" as const, t: "Wallet", s: "Earnings and payouts" },
+              { href: "/profile", icon: "star" as const, t: "My profile", s: data.profile?.available === false ? "You're hidden from clients" : "What clients see" },
+            ].map((r) => (
+              <Link key={r.href} href={r.href} className="flex items-center gap-3 rounded-2xl p-3 hover:bg-pj-slate-50">
+                <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-pj-blue-50 text-pj-blue-600">
+                  <Icon name={r.icon} className="h-5 w-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold text-pj-slate-900">{r.t}</span>
+                  <span className="block truncate text-sm text-pj-slate-500">{r.s}</span>
+                </span>
+                <span className="text-pj-slate-400">›</span>
+              </Link>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent("pocky:open", { detail: "How do I win more jobs?" }))}
+            className="flex w-full items-center gap-3 rounded-3xl bg-white p-4 text-left ring-1 ring-pj-slate-200 hover:ring-pj-blue-300"
+          >
+            <span className="grid h-14 w-14 flex-none place-items-center rounded-full bg-pj-blue-50 p-1">
+              <PockyFace pose="wink" />
+            </span>
+            <span>
+              <strong className="block text-pj-slate-900">Ask Pocky</strong>
+              <span className="text-sm text-pj-slate-500">Tips to win more jobs and get paid faster.</span>
+            </span>
+          </button>
+        </aside>
+      </div>
     </>
   );
 }

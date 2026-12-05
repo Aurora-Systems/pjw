@@ -292,7 +292,7 @@ function ReviewModal({ booking, onClose }: { booking: Booking; onClose: () => vo
   };
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/40 z-[70] flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-white rounded-2xl p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
         <h3 className="text-lg font-bold text-pj-slate-900">Rate your job</h3>
         <p className="text-sm text-pj-slate-500 mb-4">How was {booking.counterparty_name}?</p>
