@@ -27,6 +27,12 @@ export default function WorkPage() {
   // The feed shows every trade by default so it never opens empty; "my trade" is an opt-in filter.
   const [mineOnly, setMineOnly] = useState(false);
   const [q, setQ] = useState("");
+  // Arriving from the header search (/work?q=…): start with that search.
+  useEffect(() => {
+    const seed = new URLSearchParams(window.location.search).get("q");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read the URL once on mount
+    if (seed) setQ(seed);
+  }, []);
   const [loading, setLoading] = useState(true);
   const [moreTrades, setMoreTrades] = useState(false);
   const [detail, setDetail] = useState<OpenJob | null>(null);

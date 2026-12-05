@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { AuthProvider, useAuth } from "../lib/auth-context";
@@ -10,7 +8,7 @@ import { Spinner } from "../components/ui";
 import OnboardingTour from "../components/OnboardingTour";
 import HelpBuddy from "../components/HelpBuddy";
 import BottomBar from "../components/BottomBar";
-import ThemeToggle from "../components/ThemeToggle";
+import AppHeader from "../components/AppHeader";
 import AdminShell from "../components/admin/AdminShell";
 import { ThemeProvider } from "../lib/theme";
 import type { UserRole } from "../lib/types";
@@ -97,59 +95,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-pj-slate-50">
-      <header className="sticky top-0 z-40 bg-white border-b border-pj-slate-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-4 xl:gap-6">
-            <Link href="/dashboard" className="flex shrink-0 items-center gap-2">
-              <Image src="/pocket_jobs_logo.png" alt="PocketJobs" width={30} height={30} className="rounded-md" />
-              <span className="text-lg font-bold text-pj-slate-900 tracking-tight hidden sm:inline">
-                Pocket<span className="text-pj-blue-600">Jobs</span>
-              </span>
-            </Link>
-            <nav className="hidden lg:flex items-center gap-1">
-              {links.map((l) => {
-                const active = pathname === l.href || (l.href !== "/dashboard" && pathname.startsWith(l.href));
-                return (
-                  <Link
-                    key={l.href}
-                    href={l.href}
-                    data-tour={`nav:${l.href}`}
-                    className={`whitespace-nowrap px-3 py-2 text-sm font-medium rounded-full transition ${active ? "text-pj-blue-700 bg-pj-blue-50" : "text-pj-slate-600 hover:text-pj-blue-600 hover:bg-pj-slate-50"}`}
-                  >
-                    {l.label}
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
-          <div className="flex items-center gap-3">
-            <ThemeToggle className="hidden sm:inline-flex" />
-            <div className="text-right hidden sm:block lg:hidden xl:block">
-              <div className="max-w-[140px] truncate text-sm font-semibold text-pj-slate-900 leading-tight">{user.full_name}</div>
-              <div className="text-xs text-pj-slate-400 capitalize">{user.role}</div>
-            </div>
-            <div className="w-9 h-9 rounded-full bg-pj-blue-600 text-white flex items-center justify-center text-sm font-bold">
-              {user.full_name.slice(0, 2).toUpperCase()}
-            </div>
-            <button onClick={logout} className="whitespace-nowrap text-sm font-semibold text-pj-slate-500 hover:text-red-600 transition cursor-pointer">
-              Log out
-            </button>
-          </div>
-        </div>
-        {/* mobile nav: hidden on the home screen, which has its own shortcuts and the tab bar */}
-        <nav className={`${pathname === "/dashboard" ? "hidden" : "flex"} lg:hidden items-center gap-1 overflow-x-auto px-4 pb-2`}>
-          {links.map((l) => {
-            const active = pathname === l.href || (l.href !== "/dashboard" && pathname.startsWith(l.href));
-            return (
-              <Link key={l.href} href={l.href} data-tour={`nav:${l.href}`} className={`whitespace-nowrap px-3 py-1.5 text-sm font-medium rounded-full ${active ? "text-pj-blue-700 bg-pj-blue-50" : "text-pj-slate-600"}`}>
-                {l.label}
-              </Link>
-            );
-          })}
-          {/* The header row has no space for the theme control on small screens. */}
-          <ThemeToggle className="ml-auto shrink-0" />
-        </nav>
-      </header>
+      <AppHeader user={user} links={links} onLogout={logout} />
       <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-36 lg:pb-28">{children}</main>
       {/* Phones: the redesign tab bar with the floating + */}
       <BottomBar role={user.role} />
