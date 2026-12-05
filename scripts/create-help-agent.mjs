@@ -108,7 +108,7 @@ const config = {
   name: "PocketJobs help buddy",
   conversation_config: {
     agent: {
-      first_message: "Hi {{user_name}}! I'm Pocket. Tell me what you want to do and I'll take you there.",
+      first_message: "Hi {{user_name}}! I'm Pocky. Tell me what you want to do and I'll take you there.",
       language: "en",
       prompt: { prompt: PROMPT, llm: LLM, temperature: 0.3, tool_ids: toolIds },
     },
