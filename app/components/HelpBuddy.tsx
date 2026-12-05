@@ -234,7 +234,7 @@ function Buddy({ role, name }: { role: string; name: string }) {
       signedUrl: s.signedUrl,
       textOnly: !withVoice,
       overrides: withVoice ? undefined : { conversation: { textOnly: true } },
-      dynamicVariables: { user_name: name.split(" ")[0] || "there", role, current_page: pathname },
+      dynamicVariables: { user_name: name.split(" ")[0] || "there", role, current_page: pathname, platform: "website" },
     });
     return true;
   };
