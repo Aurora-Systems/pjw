@@ -49,6 +49,7 @@ export const GET = safe(async (req: NextRequest) => {
            END AS distance_km,
            j.workers_needed, j.hired_count,
            cu.full_name AS customer_name,
+           cu.avatar_url AS customer_avatar_url,
            cu.client_rating AS customer_rating,
            cu.client_reviews_count AS customer_reviews_count,
            COUNT(b.id)::int AS bid_count,
@@ -64,7 +65,7 @@ export const GET = safe(async (req: NextRequest) => {
       AND ($3::text IS NULL OR j.title ILIKE '%' || $3 || '%'
                             OR j.description ILIKE '%' || $3 || '%'
                             OR j.category ILIKE '%' || $3 || '%')
-    GROUP BY j.id, cu.full_name, cu.client_rating, cu.client_reviews_count
+    GROUP BY j.id, cu.full_name, cu.avatar_url, cu.client_rating, cu.client_reviews_count
     -- Jobs within 50 km first (newest first within each group), then everything else.
     ORDER BY (CASE WHEN $4::float8 IS NOT NULL AND j.lat IS NOT NULL AND j.lng IS NOT NULL THEN
                6371 * acos(least(1, greatest(-1,

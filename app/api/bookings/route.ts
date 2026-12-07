@@ -21,6 +21,7 @@ export const GET = safe(async (req: NextRequest) => {
 
   const column = auth.role === "provider" ? "provider_id" : "customer_id";
   const otherName = auth.role === "provider" ? "cu.full_name" : "pr.full_name";
+  const otherAvatar = auth.role === "provider" ? "cu.avatar_url" : "pr.avatar_url";
   // The counterparty's reputation: a provider sees the client's rating; a customer sees the provider's.
   const otherRating = auth.role === "provider" ? "cu.client_rating" : "pp.rating";
   const otherRatingCount =
@@ -32,6 +33,7 @@ export const GET = safe(async (req: NextRequest) => {
 
   const text = `
     SELECT b.*, ${otherName} AS counterparty_name,
+           ${otherAvatar} AS counterparty_avatar_url,
            ${otherRating} AS counterparty_rating,
            ${otherRatingCount} AS counterparty_reviews_count
     FROM bookings b

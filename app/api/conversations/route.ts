@@ -26,10 +26,15 @@ export const GET = safe(async (req: NextRequest) => {
            CASE WHEN m.created_at IS NULL THEN NULL
                 ELSE COALESCE(NULLIF(m.body, ''), '📎 Attachment') END AS last_message,
            m.sender_id AS last_sender_id,
-           m.created_at AS last_at
+           m.created_at AS last_at,
+           j.title AS job_title,
+           j.category AS job_category,
+           (SELECT COUNT(*)::int FROM messages u
+             WHERE u.conversation_id = c.id AND u.sender_id <> $1 AND u.read_at IS NULL) AS unread_count
     FROM conversations c
     JOIN users cu ON cu.id = c.customer_id
     JOIN users pr ON pr.id = c.provider_id
+    LEFT JOIN jobs j ON j.id = c.job_id
     LEFT JOIN LATERAL (
       SELECT body, sender_id, created_at FROM messages WHERE conversation_id = c.id
       ORDER BY created_at DESC LIMIT 1
