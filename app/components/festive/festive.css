@@ -1,5 +1,5 @@
 /* Christmas decorations (Festive.tsx). Decoration only: never takes space, never takes a tap. */
-.pjx-clip, .pjx-hem, .pjx-snow, .pjx-screen, .pjx-garland, .pjx-holly, .pjx-hem-holly, .pjx-corner, .pjx-pine, .pjx-hem-bow, .pjx-ribbon, .pjx-title, .pjx-badge-holly { pointer-events: none; user-select: none; -webkit-user-drag: none; }
+.pjx-clip, .pjx-hem, .pjx-snow, .pjx-screen, .pjx-garland, .pjx-holly, .pjx-hem-holly, .pjx-corner, .pjx-pine, .pjx-hem-bow, .pjx-ribbon, .pjx-ribbons, .pjx-title, .pjx-badge-holly { pointer-events: none; user-select: none; -webkit-user-drag: none; }
 
 /* A parent that wears decorations must be a positioning box. */
 .pjx-host { position: relative; isolation: isolate; }
@@ -27,6 +27,15 @@
   50% { transform: translate3d(14px, 55vh, 0); }
   100% { transform: translate3d(-8px, 112vh, 0); }
 }
+
+/* Bigger flakes for the phone app. */
+.pjx-screen-big .pjx-snow span { scale: 2.3; }
+.pjx-screen-big .pjx-snow span:nth-child(3n) { scale: 3; }
+
+/* Ribbons along the very top of a header: behind its content (z-index -1 inside the host), just
+   under the phone's status bar. */
+.pjx-ribbons { position: absolute; left: 0; right: 0; top: max(0px, calc(env(safe-area-inset-top, 0px) - 8px)); height: 19px; z-index: -1;
+  background: url('/festive/ribbons.webp') repeat-x 0 0 / auto 22px; }
 
 /* Holly along the top edge of the tab bar (Ionic's tab bar only keeps tab buttons as children, so
    it is drawn with the bar's own ::before and ::after), leaving the middle free for the + button.

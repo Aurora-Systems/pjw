@@ -157,12 +157,15 @@ export function Snow({ flakes = 10 }: { flakes?: number }) {
   );
 }
 
-/** Snow falling over the whole app, every screen. Never takes a tap; hidden when the phone asks for less motion. */
-export function FestiveScreen({ flakes = 26 }: { flakes?: number }) {
+/**
+ * Snow falling over the whole app, every screen. Never takes a tap; hidden when the phone asks for
+ * less motion. `big` makes the flakes about twice the size (the phone app).
+ */
+export function FestiveScreen({ flakes = 26, big = false }: { flakes?: number; big?: boolean }) {
   const on = useFestive();
   if (!on) return null;
   return (
-    <div className="pjx-screen" aria-hidden="true">
+    <div className={`pjx-screen${big ? " pjx-screen-big" : ""}`} aria-hidden="true">
       <Snow flakes={flakes} />
     </div>
   );
@@ -206,10 +209,21 @@ export function FestiveHem({ top = false }: { top?: boolean }) {
   );
 }
 
-/** Everything a header wears: snow inside, the holly along its bottom edge. */
+/**
+ * Beaded ribbon swags with red bows along the very top of a header (real photo). Drawn behind the
+ * header's own buttons and text, so it never covers anything. The parent needs the pjx-host class.
+ */
+export function FestiveRibbons() {
+  const on = useFestive();
+  if (!on) return null;
+  return <div className="pjx-ribbons" aria-hidden="true" />;
+}
+
+/** Everything a header wears: ribbons along the top, snow inside, the holly along its bottom edge. */
 export function FestiveHeader() {
   return (
     <>
+      <FestiveRibbons />
       <FestiveSnow />
       <FestiveHem />
     </>
