@@ -1,5 +1,5 @@
 /* Christmas decorations (Festive.tsx). Decoration only: never takes space, never takes a tap. */
-.pjx-clip, .pjx-hem, .pjx-snow, .pjx-screen, .pjx-corner, .pjx-pine, .pjx-hem-bow { pointer-events: none; user-select: none; -webkit-user-drag: none; }
+.pjx-clip, .pjx-hem, .pjx-snow, .pjx-screen, .pjx-garland, .pjx-holly, .pjx-hem-holly, .pjx-corner, .pjx-pine, .pjx-hem-bow { pointer-events: none; user-select: none; -webkit-user-drag: none; }
 
 /* A parent that wears decorations must be a positioning box. */
 .pjx-host { position: relative; isolation: isolate; }
@@ -32,14 +32,14 @@
    it is drawn with the bar's own ::before and ::after), leaving the middle free for the + button.
    AppTabs adds the pjx-tabbar class in season. */
 .pjx-tabbar::before, .pjx-tabbar::after {
-  content: ''; position: absolute; top: -8px; height: 20px; z-index: 1; pointer-events: none;
-  background: url('/festive/holly.webp') repeat-x 0 1px / auto 18px, url('/festive/holly.webp') repeat-x 48px -1px / auto 20px;
+  content: ''; position: absolute; top: -12px; height: 30px; z-index: 1; pointer-events: none;
+  background: url('/festive/candy-cane.webp') no-repeat 100% 0 / auto 28px, url('/festive/holly.webp') repeat-x 0 5px / auto 18px, url('/festive/holly.webp') repeat-x 48px 3px / auto 20px;
   filter: drop-shadow(0 2px 2px rgba(15, 23, 42, 0.2));
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px);
+  mask-image: linear-gradient(90deg, transparent, #000 16px);
 }
-.pjx-tabbar::before { left: 26px; right: calc(50% + 48px); }
-.pjx-tabbar::after { left: calc(50% + 48px); right: 26px; }
+.pjx-tabbar::before { left: 26px; right: calc(50% + 44px); }
+.pjx-tabbar::after { left: calc(50% + 44px); right: 26px; transform: scaleX(-1); }
 
 /* Holly along the bottom edge; it sits half over the header's edge. */
 .pjx-hem { position: absolute; left: 30px; right: 30px; bottom: -12px; height: 24px; z-index: 2; }
@@ -56,6 +56,34 @@
 }
 .pjx-hem-bow { position: absolute; right: -16px; top: -16px; width: 36px; height: 54px; filter: drop-shadow(0 3px 3px rgba(15, 23, 42, 0.22)); }
 
+/* The first version's tinsel with lights, draped just under the holly. */
+.pjx-tinsel-run { position: absolute; left: 0; right: 0; top: 1px; height: 30px; z-index: -1; transform: scaleY(0.85); transform-origin: 50% 0; }
+.pjx-garland { position: absolute; inset: 0; display: flex; overflow: hidden; }
+.pjx-swag { flex: none; overflow: visible; }
+.pjx-wire { fill: none; stroke: #6d5310; stroke-width: 1; }
+.pjx-tinsel { fill: none; stroke: #f2c14b; stroke-width: 4.5; stroke-dasharray: 0.9 1.3; stroke-linecap: round; }
+.pjx-tinsel-2 { stroke: #fff0b0; stroke-width: 3; stroke-dasharray: 0.6 2.1; stroke-dashoffset: 1; opacity: 0.85; }
+.pjx-glow { opacity: 0.35; filter: blur(3px); animation: pjx-twinkle 2.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+.pjx-bulb { animation: pjx-bright 2.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+@keyframes pjx-twinkle { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.75; } }
+@keyframes pjx-bright { 0%, 100% { filter: brightness(0.92); } 50% { filter: brightness(1.12); } }
+/* Candy canes: small ones hanging from the tinsel, a big one at the left end. */
+.pjx-cane-hang { position: absolute; top: 5px; width: 10px; height: 19px; margin-left: -5px; z-index: 1; transform: rotate(-6deg); transform-origin: 50% 0; filter: drop-shadow(0 2px 2px rgba(15, 23, 42, 0.25)); animation: pjx-swing 5s ease-in-out infinite; pointer-events: none; }
+.pjx-cane-hang.flip { transform: scaleX(-1) rotate(-6deg); animation-delay: -2.2s; }
+@keyframes pjx-swing { 0%, 100% { rotate: -4deg; } 50% { rotate: 4deg; } }
+.pjx-hem-cane { position: absolute; left: -14px; top: -10px; width: 20px; height: 38px; z-index: 2; transform: rotate(-10deg); filter: drop-shadow(0 3px 3px rgba(15, 23, 42, 0.25)); pointer-events: none; }
+.pjx-hem-holly { position: absolute; right: -16px; top: -12px; width: 50px; height: 37px; z-index: 2; filter: drop-shadow(0 3px 3px rgba(15, 23, 42, 0.2)); }
+.pjx-bell { animation: pjx-ring 5s ease-in-out infinite; }
+.pjx-bell-2 { animation-delay: -1.3s; }
+@keyframes pjx-ring { 0%, 70%, 100% { transform: rotate(0deg); } 76% { transform: rotate(9deg); } 84% { transform: rotate(-7deg); } 92% { transform: rotate(3deg); } }
+/* Candy canes hooked over the top edge beside the sign-in baubles. */
+.pjx-corner-cane { position: absolute; top: -4px; z-index: 2; width: 22px; height: 42px; filter: drop-shadow(0 3px 3px rgba(15, 23, 42, 0.2)); transform-origin: 50% 0; animation: pjx-swing 6s ease-in-out infinite; pointer-events: none; }
+.pjx-corner-cane.two { width: 16px; height: 30px; animation-delay: -2.5s; }
+.pjx-corner-cane-right { right: 100px; }
+.pjx-corner-cane-right.two { right: 128px; transform: scaleX(-1); }
+.pjx-corner-cane-left { left: 100px; }
+.pjx-corner-cane-left.two { left: 128px; transform: scaleX(-1); }
+
 /* Baubles hanging from the top edge into an empty corner. */
 .pjx-corner { position: absolute; top: 0; z-index: 2; width: 78px; height: 100px; filter: drop-shadow(0 4px 4px rgba(15, 23, 42, 0.18)); transform-origin: 50% 0; animation: pjx-sway 7s ease-in-out infinite; }
 .pjx-corner-right { right: 14px; }
@@ -68,6 +96,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pjx-screen { display: none; }
-  .pjx-snow span, .pjx-corner { animation: none; }
+  .pjx-snow span, .pjx-corner, .pjx-corner-cane, .pjx-cane-hang, .pjx-glow, .pjx-bulb, .pjx-bell { animation: none; }
+  .pjx-glow { opacity: 0.5; }
   .pjx-snow span { transform: translateY(calc(var(--o) * 180px)); }
 }

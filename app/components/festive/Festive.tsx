@@ -24,7 +24,7 @@ export function useFestive(): boolean {
   return useSyncExternalStore(never, () => isFestive(), () => false);
 }
 
-function Photo({ name, w, h, className }: { name: string; w: number; h: number; className: string }) {
+function Photo({ name, w, h, className, style }: { name: string; w: number; h: number; className: string; style?: React.CSSProperties }) {
   return (
     <img
       src={`/festive/${name}.webp`}
@@ -35,7 +35,101 @@ function Photo({ name, w, h, className }: { name: string; w: number; h: number; 
       decoding="async"
       draggable={false}
       className={className}
+      style={style}
     />
+  );
+}
+
+/* ---- From the first Christmas version: gold tinsel with twinkling lights, holly with bells ---- */
+
+const BULBS = ['#ff3b4e', '#ffc83d', '#2fd47a', '#fff1c9'];
+
+/** One swag of the garland: gold tinsel with three lights hanging from it. 96 x 30. */
+function Swag({ i }: { i: number }) {
+  const at = [
+    [19, 9.6],
+    [48, 13],
+    [77, 9.6],
+  ];
+  return (
+    <svg className="pjx-swag" viewBox="0 0 96 30" width="96" height="30" aria-hidden="true">
+      <path d="M0 4 Q48 22 96 4" className="pjx-wire" />
+      <path d="M0 4 Q48 22 96 4" className="pjx-tinsel" />
+      <path d="M0 4 Q48 22 96 4" className="pjx-tinsel pjx-tinsel-2" />
+      {at.map(([x, y], k) => {
+        const c = BULBS[(i * 3 + k) % BULBS.length];
+        return (
+          <g key={k} className="pjx-bulb" style={{ ['--d' as string]: `${((i * 3 + k) * 0.37) % 2.6}s` }}>
+            <circle cx={x} cy={y + 7} r="6.5" fill={c} className="pjx-glow" />
+            <rect x={x - 1.6} y={y - 0.5} width="3.2" height="3" rx="0.8" fill="#1f3b2d" />
+            <ellipse cx={x} cy={y + 6.4} rx="2.6" ry="3.8" fill={c} />
+            <ellipse cx={x - 0.8} cy={y + 5.2} rx="0.8" ry="1.4" fill="#fff" opacity=".75" />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/** Tinsel garland with lights, draped along the bottom edge of a header. */
+export function Garland({ swags = 10 }: { swags?: number }) {
+  return (
+    <div className="pjx-garland" aria-hidden="true">
+      {Array.from({ length: swags }, (_, i) => (
+        <Swag key={i} i={i} />
+      ))}
+    </div>
+  );
+}
+
+const HOLLY_LEAF =
+  'M0 0 C6 -6 10 -3 13 -8 C15 -3 20 -5 24 -10 C25 -4 30 -5 34 -9 C34 -3 38 -2 42 0 C38 2 34 3 34 9 C30 5 25 4 24 10 C20 5 15 3 13 8 C10 3 6 6 0 0 Z';
+
+/** Holly sprig with two small gold bells and a red bow. 74 x 54. */
+export function HollyBells({ className = '' }: { className?: string }) {
+  return (
+    <svg className={`pjx-holly ${className}`} viewBox="0 0 74 54" width="74" height="54" aria-hidden="true">
+      <defs>
+        <linearGradient id="pjx-leaf" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#3fa86a" />
+          <stop offset="1" stopColor="#17583a" />
+        </linearGradient>
+        <radialGradient id="pjx-gold" cx="35%" cy="30%" r="80%">
+          <stop offset="0" stopColor="#fff2b8" />
+          <stop offset=".45" stopColor="#f2c14b" />
+          <stop offset="1" stopColor="#a87a0a" />
+        </radialGradient>
+        <radialGradient id="pjx-berry" cx="35%" cy="30%" r="70%">
+          <stop offset="0" stopColor="#ff6b6b" />
+          <stop offset="1" stopColor="#b3101f" />
+        </radialGradient>
+      </defs>
+      <g transform="translate(36 16) rotate(-28)">
+        <path d={HOLLY_LEAF} fill="url(#pjx-leaf)" />
+        <path d="M2 0 L40 0" stroke="#8fd3a8" strokeWidth=".8" opacity=".7" />
+      </g>
+      <g transform="translate(36 16) rotate(208)">
+        <path d={HOLLY_LEAF} fill="url(#pjx-leaf)" />
+        <path d="M2 0 L40 0" stroke="#8fd3a8" strokeWidth=".8" opacity=".7" />
+      </g>
+      {/* bells, hanging under the leaves */}
+      <g className="pjx-bell" style={{ transformOrigin: '28px 22px' }}>
+        <path d="M28 22 L28 25" stroke="#7a5a08" strokeWidth="1" />
+        <path d="M19 41 C19 31 22 25 28 25 C34 25 37 31 37 41 L39 44 L17 44 Z" fill="url(#pjx-gold)" />
+        <circle cx="28" cy="46" r="2.4" fill="#a87a0a" />
+      </g>
+      <g className="pjx-bell pjx-bell-2" style={{ transformOrigin: '46px 22px' }}>
+        <path d="M46 22 L46 26" stroke="#7a5a08" strokeWidth="1" />
+        <path d="M38 42 C38 33 41 26 46 26 C51 26 54 33 54 42 L56 45 L36 45 Z" fill="url(#pjx-gold)" />
+        <circle cx="46" cy="47" r="2.3" fill="#a87a0a" />
+      </g>
+      {/* bow and berries where it all meets */}
+      <path d="M37 19 C31 13 27 17 30 21 C32 23 35 21 37 19 C39 21 42 23 44 21 C47 17 43 13 37 19 Z" fill="#d81c2b" />
+      <circle cx="33" cy="15" r="3.4" fill="url(#pjx-berry)" />
+      <circle cx="39" cy="12.5" r="3.4" fill="url(#pjx-berry)" />
+      <circle cx="41" cy="18" r="3.2" fill="url(#pjx-berry)" />
+      <circle cx="38" cy="11.5" r="1" fill="#fff" opacity=".7" />
+    </svg>
   );
 }
 
@@ -86,14 +180,28 @@ export function FestiveSnow({ flakes = 12 }: { flakes?: number }) {
   );
 }
 
-/** A holly garland along the bottom edge (or the top edge with `top`), tied with a gold bow at one end. */
+/** Where the small candy canes hang along a garland (percent of its width). */
+const CANES = [14, 32, 50, 68, 86];
+
+/**
+ * Along the bottom edge (or the top edge with `top`): real holly, the gold tinsel with twinkling
+ * lights draped just under it, small candy canes hanging from the tinsel, a big candy cane at the
+ * left end and holly with gold bells at the right.
+ */
 export function FestiveHem({ top = false }: { top?: boolean }) {
   const on = useFestive();
   if (!on) return null;
   return (
     <div className={`pjx-hem ${top ? 'pjx-hem-top' : ''}`} aria-hidden="true">
+      <span className="pjx-tinsel-run">
+        <Garland swags={16} />
+      </span>
       <span className="pjx-holly" />
-      <Photo name="bow" w={36} h={54} className="pjx-hem-bow" />
+      {CANES.map((x, i) => (
+        <Photo key={x} name="candy-cane" w={10} h={19} className={`pjx-cane-hang ${i % 2 ? 'flip' : ''}`} style={{ left: `${x}%` }} />
+      ))}
+      <Photo name="candy-cane" w={20} h={38} className="pjx-hem-cane" />
+      <HollyBells className="pjx-hem-holly" />
     </div>
   );
 }
@@ -120,6 +228,8 @@ export function FestiveCorner({ side = 'right', snow = true }: { side?: 'left' |
         </div>
       )}
       <Photo name="baubles" w={78} h={100} className={`pjx-corner pjx-corner-${side}`} />
+      <Photo name="candy-cane" w={22} h={42} className={`pjx-corner-cane pjx-corner-cane-${side}`} />
+      <Photo name="candy-cane" w={16} h={30} className={`pjx-corner-cane pjx-corner-cane-${side} two`} />
     </>
   );
 }
