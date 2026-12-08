@@ -1,6 +1,7 @@
 import { sql } from "@/lib/db";
 import { notify } from "@/lib/notify";
 import { track } from "@/lib/analytics";
+import { giftFreeWins } from "@/lib/festiveGift";
 
 /**
  * Provider prepaid-wallet model.
@@ -41,14 +42,20 @@ export async function getBalance(providerId: string): Promise<number> {
   return r.length ? Number(r[0].balance) : 0;
 }
 
+/** How many commission-free wins the provider gets in all: FREE_WINS plus any from Christmas presents. */
+export async function freeWinsTotal(providerId: string): Promise<number> {
+  return FREE_WINS + (await giftFreeWins(providerId));
+}
+
 /** How many commission-free wins the provider has left (bookings that weren't cancelled count). */
 export async function freeWinsLeft(providerId: string, excludeBookingId?: string | null): Promise<number> {
+  const total = await freeWinsTotal(providerId);
   const rows = await sql`
     SELECT COUNT(*)::int AS n FROM bookings
     WHERE provider_id = ${providerId} AND status <> 'cancelled'
       AND (${excludeBookingId ?? null}::uuid IS NULL OR id <> ${excludeBookingId ?? null}::uuid)
   `;
-  return Math.max(0, FREE_WINS - Number(rows[0]?.n ?? 0));
+  return Math.max(0, total - Number(rows[0]?.n ?? 0));
 }
 
 export type WorkBlock = "no_profile" | "unverified" | "no_balance";
@@ -96,10 +103,11 @@ export async function chargeCommissionOrFree(
 ): Promise<{ free: boolean; balance: number }> {
   const left = await freeWinsLeft(providerId, bookingId);
   if (left > 0) {
-    const used = FREE_WINS - left + 1;
+    const total = await freeWinsTotal(providerId);
+    const used = total - left + 1;
     await sql`
       INSERT INTO wallet_transactions (provider_id, type, amount, balance_after, booking_id, description)
-      SELECT ${providerId}, 'commission', 0, pp.balance, ${bookingId}, ${`Free job ${used} of ${FREE_WINS}, no fee — ${label}`}
+      SELECT ${providerId}, 'commission', 0, pp.balance, ${bookingId}, ${`Free job ${used} of ${total}, no fee — ${label}`}
       FROM provider_profiles pp WHERE pp.user_id = ${providerId}
       ON CONFLICT (booking_id, type) WHERE booking_id IS NOT NULL DO NOTHING
     `;

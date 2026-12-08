@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
 import { json, error, preflight, safe } from "@/lib/http";
-import { TOPUP_PACKAGES, COMMISSION_RATE, FREE_WINS, workEligibility } from "@/lib/wallet";
+import { TOPUP_PACKAGES, COMMISSION_RATE, freeWinsTotal, workEligibility } from "@/lib/wallet";
 
 export const runtime = "nodejs";
 
@@ -48,7 +48,7 @@ export const GET = safe(async (req: NextRequest) => {
     // Why the provider can't send offers right now (null when they can): "unverified" | "no_balance".
     work_block: elig.reason,
     verified: elig.verified,
-    free_wins: FREE_WINS,
+    free_wins: await freeWinsTotal(auth.sub),
     free_wins_left: elig.free_wins_left,
     commission_rate: COMMISSION_RATE,
     packages: TOPUP_PACKAGES,

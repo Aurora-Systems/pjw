@@ -3,7 +3,7 @@ import { rateLimit } from "@/lib/ratelimit";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
 import { json, error, preflight, safe } from "@/lib/http";
-import { chargeWallet, getBalance, workEligibility, BOOST_BID_FEE, FREE_WINS } from "@/lib/wallet";
+import { chargeWallet, getBalance, workEligibility, BOOST_BID_FEE } from "@/lib/wallet";
 import { track } from "@/lib/analytics";
 import { notify } from "@/lib/notify";
 import { sameWorld } from "@/lib/testAccounts";
@@ -33,7 +33,7 @@ export const POST = safe(async (
     return error("Your account is being checked before you can send offers. We will notify you as soon as you are approved.", 403);
   }
   if (elig.reason === "no_balance") {
-    return error(`You've used your ${FREE_WINS} free jobs. Top up your balance in Wallet to keep winning work. PocketJobs only takes its fee when you win.`, 402);
+    return error(`You've used all your free jobs. Top up your balance in Wallet to keep winning work. PocketJobs only takes its fee when you win.`, 402);
   }
 
   const { id } = await params;
