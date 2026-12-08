@@ -148,7 +148,8 @@
 .pj-ribbon-logo { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #fff; box-shadow: 0 6px 16px -8px rgba(15, 23, 42, .35), 0 0 0 1px rgba(15, 23, 42, .05); }
 .pj-ribbon-pill { display: inline-flex; align-items: center; gap: 2px; padding: 5px; border-radius: 999px; background: var(--pj-surface, #fff);
   box-shadow: 0 8px 22px -16px rgba(15, 23, 42, .45), 0 0 0 1px rgba(15, 23, 42, .05); max-width: 100%; }
-.pj-ribbon-pill.is-mobile { width: max-content; }
+/* the row under the bar: centred when it fits, scrolls from the left edge when it doesn't */
+.pj-ribbon-pill.is-mobile { display: flex; width: max-content; margin-inline: auto; }
 .pj-ribbon-dot { width: 9px; height: 9px; margin: 0 10px 0 9px; flex: none; border-radius: 50%; background: #A3E635; box-shadow: 0 0 0 3px rgba(163, 230, 53, .22); }
 .pj-ribbon-dot.is-off { background: #CBD5E1; box-shadow: none; }
 .pj-ribbon-link { position: relative; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; padding: 9px 16px; border-radius: 999px;

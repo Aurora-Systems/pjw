@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { UserRole } from "../lib/types";
+import { useFestive } from "./festive/Festive";
 import "./pocky.css";
 
 /**
@@ -52,6 +53,7 @@ function TabIcon({ name, on }: { name: "home" | "bag" | "chat" | "user"; on: boo
 
 export default function BottomBar({ role }: { role: UserRole }) {
   const pathname = usePathname();
+  const festive = useFestive();
   const t = TABS[role];
   if (!t || pathname.startsWith("/post-job") || pathname.startsWith("/onboarding")) return null;
 
@@ -65,7 +67,7 @@ export default function BottomBar({ role }: { role: UserRole }) {
   ];
 
   return (
-    <nav className="pj-tabbar" aria-label="Main">
+    <nav className={`pj-tabbar${festive ? " pjx-tabbar" : ""}`} aria-label="Main">
       <div className="shadow">
         <div className="bar">
           {items.map((it, i) =>

@@ -1,4 +1,5 @@
 import React from "react";
+import { FestiveTitle } from "./festive/Festive";
 
 /** Round avatar — shows the image when present, otherwise the person's initials. */
 export function Avatar({ src, name, size = 44 }: { src?: string | null; name?: string | null; size?: number }) {
@@ -60,7 +61,12 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
   return (
     <div className="flex items-end justify-between gap-4 mb-6">
       <div>
-        <h1 className="text-2xl font-extrabold text-pj-slate-900 tracking-tight">{title}</h1>
+        <h1 className="text-2xl font-extrabold text-pj-slate-900 tracking-tight">
+          <span className="relative">
+            {title}
+            <FestiveTitle />
+          </span>
+        </h1>
         {subtitle && <p className="text-pj-slate-500 mt-1">{subtitle}</p>}
       </div>
       {action}

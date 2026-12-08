@@ -9,6 +9,7 @@ import { useTheme, type ThemeChoice } from "../lib/theme";
 import { Avatar } from "./ui";
 import { ThemeSwitch } from "./ThemeToggle";
 import type { User } from "../lib/types";
+import { FestiveBadge, FestiveRibbon } from "./festive/Festive";
 
 /**
  * The app's top ribbon: logo badge, every page inside one white pill (live dot, dark pill for the
@@ -154,8 +155,9 @@ export default function AppHeader({ user, links, onLogout }: { user: User; links
     <header className="pj-ribbon sticky top-0 z-40">
       <div ref={box} className="mx-auto flex h-[76px] max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
         <Link href="/dashboard" className="flex shrink-0 items-center gap-2.5" aria-label="PocketJobs home">
-          <span className="pj-ribbon-logo">
+          <span className="pj-ribbon-logo relative">
             <Image src="/pocket_jobs_logo.png" alt="" width={30} height={30} />
+            <FestiveBadge />
           </span>
           <span className="hidden text-[19px] font-bold tracking-tight text-pj-slate-900 sm:inline xl:inline lg:hidden">
             Pocket<span className="font-semibold text-pj-slate-500">Jobs</span>
@@ -257,6 +259,7 @@ export default function AppHeader({ user, links, onLogout }: { user: User; links
       {pathname !== "/dashboard" && <div className={`-mt-2 overflow-x-auto px-4 pb-2 ${fits ? "lg:hidden" : ""}`}>{pill(true)}</div>}
       {/* Desktop with too many pages for the bar: same row, also on the dashboard (no tab bar there). */}
       {pathname === "/dashboard" && !fits && <div className="-mt-2 hidden overflow-x-auto px-4 pb-2 lg:block">{pill(true)}</div>}
+      <FestiveRibbon />
     </header>
   );
 }

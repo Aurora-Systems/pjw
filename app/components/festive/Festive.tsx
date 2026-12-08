@@ -234,6 +234,51 @@ export function FestiveCorner({ side = 'right', snow = true }: { side?: 'left' |
   );
 }
 
+/**
+ * Under a sticky top bar (the parent must be positioned): the tinsel with lights across the full
+ * width, and on wide screens baubles and candy canes hanging into the empty margins either side.
+ */
+export function FestiveRibbon() {
+  const on = useFestive();
+  if (!on) return null;
+  return (
+    <div className="pjx-ribbon" aria-hidden="true">
+      <span className="pjx-ribbon-tinsel">
+        <Garland swags={30} />
+      </span>
+      {(['left', 'right'] as const).map((side) => (
+        <span key={side} className={`pjx-ribbon-side pjx-ribbon-side-${side}`}>
+          <Photo name="baubles" w={78} h={100} className={`pjx-corner pjx-corner-${side}`} />
+          <Photo name="candy-cane" w={22} h={42} className={`pjx-corner-cane pjx-corner-cane-${side}`} />
+          <Photo name="candy-cane" w={16} h={30} className={`pjx-corner-cane pjx-corner-cane-${side} two`} />
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** A small holly sprig with bells on the corner of a round badge, such as the logo (the badge must be positioned). */
+export function FestiveBadge() {
+  const on = useFestive();
+  if (!on) return null;
+  return <HollyBells className="pjx-badge-holly" />;
+}
+
+/**
+ * Just after a page title's text: holly with gold bells and a candy cane. Put it inside a
+ * positioned inline wrapper round the title text; it takes no space.
+ */
+export function FestiveTitle() {
+  const on = useFestive();
+  if (!on) return null;
+  return (
+    <span className="pjx-title" aria-hidden="true">
+      <HollyBells className="pjx-title-holly" />
+      <Photo name="candy-cane" w={14} h={27} className="pjx-title-cane" />
+    </span>
+  );
+}
+
 /** A pine bough with a bauble, wrapped round the top-left corner of a card. */
 export function FestivePine() {
   const on = useFestive();

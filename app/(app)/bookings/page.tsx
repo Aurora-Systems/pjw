@@ -8,6 +8,7 @@ import { uploadFile } from "../../lib/upload";
 import { Loading, inputClass } from "../../components/ui";
 import Button from "../../components/Button";
 import MapView from "../../components/MapView";
+import { FestiveTitle } from "../../components/festive/Festive";
 import type { Booking, BookingStatus } from "../../lib/types";
 
 const FLOW: BookingStatus[] = ["confirmed", "on_the_way", "arrived", "in_progress", "completed"];
@@ -108,7 +109,12 @@ export default function BookingsPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="text-3xl font-extrabold tracking-tight text-pj-slate-900">My bookings</h1>
+      <h1 className="text-3xl font-extrabold tracking-tight text-pj-slate-900">
+        <span className="relative">
+          My bookings
+          <FestiveTitle />
+        </span>
+      </h1>
 
       <div className="mt-4 grid grid-cols-2 rounded-full bg-pj-slate-100 p-1">
         {(["upcoming", "past"] as const).map((t) => (
