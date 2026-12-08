@@ -53,7 +53,19 @@ export const GET = safe(async (
     if (job.lat != null) job.lat = Math.round(Number(job.lat) * 100) / 100;
     if (job.lng != null) job.lng = Math.round(Number(job.lng) * 100) / 100;
   }
-  return json({ job, bids });
+  // Offers are private to the job's owner. Everyone else sees the count and prices (workers use
+  // them to price fairly) but not what other workers wrote, and only their own offer in full.
+  // Someone not signed in doesn't see who made the offers either.
+  const visibleBids = isOwner
+    ? bids
+    : bids.map((b) =>
+        auth && b.provider_id === auth.sub
+          ? b
+          : auth
+            ? { ...b, message: null }
+            : { ...b, message: null, provider_id: null, provider_name: null, avatar_url: null }
+      );
+  return json({ job, bids: visibleBids });
 });
 
 /** PATCH /api/jobs/:id — the poster cancels their job (only while it's still open). */

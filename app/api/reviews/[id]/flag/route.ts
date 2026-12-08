@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { rateLimit } from "@/lib/ratelimit";
 import { z } from "zod";
 import { sql } from "@/lib/db";
 import { requireAuth } from "@/lib/auth";
@@ -16,6 +17,7 @@ const flagSchema = z.object({ reason: z.string().trim().min(3).max(500) });
 /** POST /api/reviews/:id/flag — the subject of a review flags it for moderator review. */
 export const POST = safe(async (req: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
   const auth = await requireAuth(req);
+  await rateLimit(`review-flag:${auth.sub}`, 20, 3600);
   const { id } = await params;
   const body = await parseBody(req, flagSchema);
 

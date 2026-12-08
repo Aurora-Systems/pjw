@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { rateLimit } from "@/lib/ratelimit";
 import { sql } from "@/lib/db";
 import { requireAuth } from "@/lib/auth";
 import { json, error, preflight, safe } from "@/lib/http";
@@ -12,6 +13,7 @@ export function OPTIONS() {
 /** POST /api/users/:id/block — block another user. */
 export const POST = safe(async (req: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
   const auth = await requireAuth(req);
+  await rateLimit(`block:${auth.sub}`, 30, 3600);
   const { id } = await params;
   if (id === auth.sub) return error("You can't block yourself", 400);
   await sql`

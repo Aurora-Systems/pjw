@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { rateLimit } from "@/lib/ratelimit";
 import { z } from "zod";
 import { sql } from "@/lib/db";
 import { requireAuth } from "@/lib/auth";
@@ -19,6 +20,7 @@ const reportSchema = z.object({
 /** POST /api/users/:id/report — report another user to admins. */
 export const POST = safe(async (req: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
   const auth = await requireAuth(req);
+  await rateLimit(`report:${auth.sub}`, 10, 3600);
   const { id } = await params;
   if (id === auth.sub) return error("You can't report yourself", 400);
   const body = await parseBody(req, reportSchema);

@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { rateLimit } from "@/lib/ratelimit";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
 import { json, error, preflight, safe } from "@/lib/http";
@@ -19,6 +20,7 @@ export const POST = safe(async (
 ) => {
   const auth = await getAuth(req);
   if (!auth) return error("Unauthorized", 401);
+  await rateLimit(`bid:${auth.sub}`, 60, 3600);
   if (auth.role !== "provider") return error("Only providers can make offers", 403);
 
   // Providers must be cleared to work (users.id_verified: automatic approval or an admin). A balance is only needed once their

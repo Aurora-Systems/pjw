@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { rateLimit } from "@/lib/ratelimit";
 import { getAuth } from "@/lib/auth";
 import { json, error, preflight, safe } from "@/lib/http";
 import {
@@ -30,6 +31,7 @@ export function OPTIONS() {
 export const POST = safe(async (req: NextRequest) => {
   const auth = await getAuth(req);
   if (!auth) return error("Unauthorized", 401);
+  await rateLimit(`upload:${auth.sub}`, 80, 3600);
   if (!isR2Configured()) return error("Image storage is not configured", 503);
 
   let body: { kind?: string; mime?: string; size?: number };

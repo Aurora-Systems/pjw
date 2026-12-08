@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { logAdminAction } from "@/lib/admin-audit";
 import { requireRole } from "@/lib/auth";
 import { json, error, preflight, safe } from "@/lib/http";
 import { sendNextChunk } from "@/lib/broadcast";
@@ -15,9 +16,10 @@ export function OPTIONS() {
  * a paused broadcast resumes it.
  */
 export const POST = safe(async (req: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
-  await requireRole(req, "admin");
+  const admin = await requireRole(req, "admin");
   const { id } = await params;
   const result = await sendNextChunk(id);
   if (!result) return error("Broadcast not found", 404);
+  await logAdminAction({ admin_id: admin.sub, action: "broadcast.send_chunk", target_type: "broadcast", target_id: id, detail: { ...result } });
   return json(result);
 });

@@ -2,8 +2,14 @@ import type { NextRequest } from "next/server";
 import { sql } from "@/lib/db";
 import { HttpError } from "@/lib/http";
 
-/** Best-effort client IP from proxy headers (Netlify/Vercel set x-forwarded-for). */
+/**
+ * The caller's IP. Netlify sets x-nf-client-connection-ip itself and a caller can't fake it,
+ * whereas the first x-forwarded-for entry is whatever the caller sent (so trusting it let anyone
+ * dodge the per-IP limits on sign-in codes by sending a different value each time).
+ */
 export function clientIp(req: NextRequest): string {
+  const nf = req.headers.get("x-nf-client-connection-ip");
+  if (nf) return nf.trim();
   const xff = req.headers.get("x-forwarded-for");
   if (xff) return xff.split(",")[0].trim();
   return req.headers.get("x-real-ip") || "unknown";

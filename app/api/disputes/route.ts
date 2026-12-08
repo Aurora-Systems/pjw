@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { rateLimit } from "@/lib/ratelimit";
 import { z } from "zod";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
@@ -35,6 +36,7 @@ const disputeSchema = z.object({
 export const POST = safe(async (req: NextRequest) => {
   const auth = await getAuth(req);
   if (!auth) return error("Unauthorized", 401);
+  await rateLimit(`dispute:${auth.sub}`, 6, 3600);
   const body = await parseBody(req, disputeSchema);
 
   const bk = await sql`SELECT id, customer_id, provider_id, total, service FROM bookings WHERE id = ${body.booking_id}`;

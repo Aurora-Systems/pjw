@@ -19,14 +19,14 @@
     "@aws-sdk/s3-request-presigner": "^3.1068.0",
     "@elevenlabs/react": "^1.25.0",
     "@neondatabase/serverless": "^1.1.0",
-    "@sentry/nextjs": "^8.45.0",
+    "@sentry/nextjs": "^8",
     "@vis.gl/react-google-maps": "^1.8.3",
     "jose": "^6.2.3",
     "matter-js": "0.19.0",
-    "next": "16.2.6",
+    "next": "16.5.1",
     "react": "19.2.4",
     "react-dom": "19.2.4",
-    "zod": "^4.4.3"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
@@ -35,9 +35,18 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.2.6",
+    "eslint-config-next": "16.5.1",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.1.9"
+  },
+  "pnpm": {
+    "overrides": {
+      "rollup@>=3 <3.30.0": "^3.30.0",
+      "brace-expansion@>=2 <2.1.5": "^2.1.5",
+      "fast-uri@<3.1.7": "^3.1.7",
+      "browserslist@<4.28.7": "^4.28.7",
+      "source-map-js@<1.2.2": "^1.2.2"
+    }
   }
 }

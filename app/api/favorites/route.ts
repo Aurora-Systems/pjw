@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { rateLimit } from "@/lib/ratelimit";
 import { z } from "zod";
 import { sql } from "@/lib/db";
 import { requireAuth } from "@/lib/auth";
@@ -35,6 +36,7 @@ const favSchema = z.object({ provider_id: z.string().uuid() });
 /** POST /api/favorites — save a provider. */
 export const POST = safe(async (req: NextRequest) => {
   const auth = await requireAuth(req);
+  await rateLimit(`favorite:${auth.sub}`, 60, 3600);
   const body = await parseBody(req, favSchema);
   await sql`
     INSERT INTO favorites (user_id, provider_id) VALUES (${auth.sub}, ${body.provider_id})

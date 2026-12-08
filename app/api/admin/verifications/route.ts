@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
+import { logAdminAction } from "@/lib/admin-audit";
 import { json, error, preflight, safe } from "@/lib/http";
 import { notify } from "@/lib/notify";
 import { assessSignup } from "@/lib/risk";
@@ -61,5 +62,11 @@ export const PATCH = safe(async (req: NextRequest) => {
     `Verification ${body.action}d`,
     body.action === "approve" ? "Your identity is now verified." : "Please resubmit your documents."
   );
+  await logAdminAction({
+    admin_id: auth.sub,
+    action: body.action === "approve" ? "user.verify" : "user.verify_reject",
+    target_type: "user",
+    target_id: body.user_id,
+  });
   return json({ ok: true });
 });

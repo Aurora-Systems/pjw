@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { rateLimit } from "@/lib/ratelimit";
 import { z } from "zod";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
@@ -32,6 +33,7 @@ const reviewSchema = z.object({
 export const POST = safe(async (req: NextRequest) => {
   const auth = await getAuth(req);
   if (!auth) return error("Unauthorized", 401);
+  await rateLimit(`review:${auth.sub}`, 20, 3600);
 
   const body = await parseBody(req, reviewSchema);
 

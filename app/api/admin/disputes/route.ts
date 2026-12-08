@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { sql } from "@/lib/db";
+import { logAdminAction } from "@/lib/admin-audit";
 import { requireRole } from "@/lib/auth";
 import { json, error, preflight, safe } from "@/lib/http";
 import { refundCommission } from "@/lib/wallet";
@@ -29,7 +30,7 @@ export const GET = safe(async (req: NextRequest) => {
  * outcome favours cancelling the job). Notifies both parties.
  */
 export const PATCH = safe(async (req: NextRequest) => {
-  await requireRole(req, "admin");
+  const admin = await requireRole(req, "admin");
 
   let body: { id?: string; status?: "open" | "resolved"; refund?: boolean };
   try {
@@ -38,6 +39,9 @@ export const PATCH = safe(async (req: NextRequest) => {
     return error("Invalid JSON body");
   }
   if (!body.id) return error("id is required");
+  if (body.status !== undefined && body.status !== "open" && body.status !== "resolved") {
+    return error("status must be open or resolved");
+  }
 
   const rows = await sql`
     UPDATE disputes SET status = ${body.status ?? "resolved"} WHERE id = ${body.id} RETURNING *
@@ -55,5 +59,12 @@ export const PATCH = safe(async (req: NextRequest) => {
     if (b.customer_id) await notify(b.customer_id, "disputes", "Dispute updated", msg, { entity: "dispute", id: dispute.id });
     if (b.provider_id) await notify(b.provider_id, "disputes", "Dispute updated", msg, { entity: "dispute", id: dispute.id });
   }
+  await logAdminAction({
+    admin_id: admin.sub,
+    action: body.refund ? "dispute.resolve_refund" : `dispute.${dispute.status}`,
+    target_type: "dispute",
+    target_id: String(dispute.id),
+    detail: { booking_id: dispute.booking_id, status: dispute.status, refund: !!body.refund },
+  });
   return json({ dispute });
 });

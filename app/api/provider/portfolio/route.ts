@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { rateLimit } from "@/lib/ratelimit";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
 import { json, error, preflight, safe } from "@/lib/http";
@@ -26,6 +27,7 @@ export const GET = safe(async (req: NextRequest) => {
 export const POST = safe(async (req: NextRequest) => {
   const auth = await getAuth(req);
   if (!auth) return error("Unauthorized", 401);
+  await rateLimit(`portfolio:${auth.sub}`, 30, 3600);
   if (auth.role !== "provider") return error("Providers only", 403);
 
   let body: { url?: string };

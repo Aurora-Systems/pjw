@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { rateLimit } from "@/lib/ratelimit";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
 import { json, error, preflight, safe } from "@/lib/http";
@@ -70,6 +71,7 @@ export const GET = safe(async (req: NextRequest) => {
 export const POST = safe(async (req: NextRequest) => {
   const auth = await getAuth(req);
   if (!auth) return error("Unauthorized", 401);
+  await rateLimit(`convo:${auth.sub}`, 40, 3600);
 
   let body: { counterparty_id?: string; job_id?: string };
   try {

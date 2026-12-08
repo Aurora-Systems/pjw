@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { rateLimit } from "@/lib/ratelimit";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
 import { json, error, preflight, safe } from "@/lib/http";
@@ -87,6 +88,7 @@ export const POST = safe(async (
 ) => {
   const auth = await getAuth(req);
   if (!auth) return error("Unauthorized", 401);
+  await rateLimit(`msg:${auth.sub}`, 90, 600);
   const { id } = await params;
 
   const convo = await sql`SELECT customer_id, provider_id FROM conversations WHERE id = ${id}`;
