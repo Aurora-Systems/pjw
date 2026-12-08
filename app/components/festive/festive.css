@@ -128,3 +128,18 @@
   .pjx-glow { opacity: 0.5; }
   .pjx-snow span { transform: translateY(calc(var(--o) * 180px)); }
 }
+
+/* The Christmas present at the top of the home screens (Present.tsx, app only): right of the
+   greeting, clear of the buttons above and the heading below. Providers tap it once for a free job. */
+.pjx-present { position: absolute; right: 18px; top: calc(env(safe-area-inset-top, 0px) + 70px); z-index: 3; width: 50px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pjx-present img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 5px rgba(15, 23, 42, 0.3)); transform-origin: 50% 100%; }
+.pjx-present.is-open { width: 56px; height: 33px; top: calc(env(safe-area-inset-top, 0px) + 70px); }
+.pjx-present.is-closed img { animation: pjx-gift-hop 2.8s ease-in-out infinite; }
+.pjx-present.is-opening img { animation: pjx-gift-pop 0.65s ease-in forwards; }
+.pjx-present img.wiggle { animation: pjx-gift-wiggle 0.6s ease-in-out; }
+.pjx-present-tag { position: absolute; left: 50%; bottom: -13px; transform: translateX(-50%); white-space: nowrap; font-size: 10px; font-weight: 800; letter-spacing: 0.02em; color: #b3101f; background: #fff; border-radius: 999px; padding: 1px 7px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2); pointer-events: none; }
+@keyframes pjx-gift-hop { 0%, 70%, 100% { transform: translateY(0) rotate(0); } 76% { transform: translateY(-5px) rotate(-6deg); } 84% { transform: translateY(0) rotate(5deg); } 92% { transform: translateY(-2px) rotate(-2deg); } }
+@keyframes pjx-gift-pop { 0% { transform: scale(1); } 40% { transform: scale(1.25) rotate(-8deg); } 100% { transform: scale(0.2) rotate(20deg); opacity: 0; } }
+@keyframes pjx-gift-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-9deg); } 50% { transform: rotate(8deg); } 75% { transform: rotate(-4deg); } }
+.pjx-present:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 10px; }
+@media (prefers-reduced-motion: reduce) { .pjx-present img { animation: none !important; } }
