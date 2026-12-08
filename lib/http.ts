@@ -22,11 +22,23 @@ const corsHeaders: Record<string, string> = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
 };
 
-/** JSON response with CORS headers applied (mobile app calls these cross-origin). */
-export function json(data: unknown, init?: { status?: number }) {
+/**
+ * JSON response with CORS headers applied (mobile app calls these cross-origin).
+ *
+ * `edgeCacheSeconds` is only for public data that is the same for everyone (no auth, no user
+ * fields): Netlify's CDN then answers repeat requests itself instead of running the function
+ * and querying Neon (about 0.5 s each), and serves the old copy while it refreshes.
+ */
+export function json(data: unknown, init?: { status?: number; edgeCacheSeconds?: number }) {
+  const s = init?.edgeCacheSeconds;
+  const headers: Record<string, string> = { ...corsHeaders };
+  if (s && (init?.status ?? 200) === 200) {
+    headers["Cache-Control"] = `public, max-age=60, stale-while-revalidate=${s}`;
+    headers["Netlify-CDN-Cache-Control"] = `public, durable, s-maxage=${s}, stale-while-revalidate=86400`;
+  }
   return NextResponse.json(data, {
     status: init?.status ?? 200,
-    headers: corsHeaders,
+    headers,
   });
 }
 

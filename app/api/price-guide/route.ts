@@ -36,7 +36,8 @@ export const GET = safe(async (req: NextRequest) => {
       AND b.created_at > now() - interval '365 days'
   `;
   const r = rows[0];
-  if (!r || Number(r.n) < MIN_SAMPLE) return json({ guide: null });
+  // A year of hires barely moves in an hour, so the CDN answers repeats (cache key includes ?category).
+  if (!r || Number(r.n) < MIN_SAMPLE) return json({ guide: null }, { edgeCacheSeconds: 3600 });
   return json({
     guide: {
       low: Math.round(Number(r.p25)),
@@ -44,5 +45,5 @@ export const GET = safe(async (req: NextRequest) => {
       high: Math.round(Number(r.p75)),
       sample: Number(r.n),
     },
-  });
+  }, { edgeCacheSeconds: 3600 });
 });

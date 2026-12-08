@@ -32,5 +32,5 @@ export const GET = safe(async () => {
   `;
   testimonials.sort((a, b) => +new Date(b.created_at as string) - +new Date(a.created_at as string));
   testimonials.splice(9);
-  return json({ testimonials });
+  return json({ testimonials }, { edgeCacheSeconds: 600 });
 });

@@ -11,5 +11,6 @@ export const GET = safe(async () => {
   const categories = await sql`
     SELECT id, name, slug, icon, sector FROM categories ORDER BY sort_order ASC
   `;
-  return json({ categories });
+  // Categories only change with a seed/deploy, so the CDN can hold them for an hour.
+  return json({ categories }, { edgeCacheSeconds: 3600 });
 });

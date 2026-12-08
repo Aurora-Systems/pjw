@@ -115,4 +115,12 @@ describe("API security guard rails", () => {
       .map((r) => r.name);
     expect(bad).toEqual([]);
   });
+
+  it("only caches responses at the CDN for public routes that never look at the caller", () => {
+    const bad = all
+      .filter((r) => /edgeCacheSeconds/.test(r.src))
+      .filter((r) => !(r.name in PUBLIC) || checksCaller(r.src) || /authorization|cookies\(/i.test(r.src))
+      .map((r) => r.name);
+    expect(bad).toEqual([]);
+  });
 });
