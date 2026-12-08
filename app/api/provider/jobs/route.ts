@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
 import { json, error, preflight, safe } from "@/lib/http";
+import { isTestUser, TEST_EMAIL_LIKE } from "@/lib/testAccounts";
 
 export const runtime = "nodejs";
 
@@ -61,6 +62,7 @@ export const GET = safe(async (req: NextRequest) => {
     JOIN users cu ON cu.id = j.customer_id
     LEFT JOIN bids b ON b.job_id = j.id
     WHERE j.status = 'open' AND j.customer_id <> $1
+      AND (COALESCE(cu.email, '') LIKE $6) = $7
       AND ($2::text IS NULL OR j.category = $2)
       AND ($3::text IS NULL OR j.title ILIKE '%' || $3 || '%'
                             OR j.description ILIKE '%' || $3 || '%'
@@ -74,6 +76,6 @@ export const GET = safe(async (req: NextRequest) => {
              j.created_at DESC
     LIMIT 50
   `;
-  const jobs = await sql.query(text, [auth.sub, category, q, pLat, pLng]);
+  const jobs = await sql.query(text, [auth.sub, category, q, pLat, pLng, TEST_EMAIL_LIKE, await isTestUser(auth.sub)]);
   return json({ jobs });
 });

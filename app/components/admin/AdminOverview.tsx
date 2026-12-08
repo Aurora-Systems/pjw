@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import TryTheApp from "./TryTheApp";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import type { AdminMetrics, SafetyInbox } from "../../lib/types";
@@ -144,6 +145,8 @@ export default function AdminOverview() {
           )
         }
       />
+
+      <TryTheApp />
 
       <div className="pja-grid">
         {/* Money */}

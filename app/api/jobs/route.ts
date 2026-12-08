@@ -8,6 +8,7 @@ import { parseBody } from "@/lib/validate";
 import { notify } from "@/lib/notify";
 import { isOurUploadUrl } from "@/lib/r2";
 import { track } from "@/lib/analytics";
+import { isTestUser, TEST_EMAIL_LIKE } from "@/lib/testAccounts";
 
 /** Job alerts go to workers within this radius first; jobs with no pin fall back to the trade nationwide. */
 const ALERT_RADIUS_KM = 40;
@@ -81,6 +82,7 @@ export const POST = safe(async (req: NextRequest) => {
   //  - The trade matches the worker's main trade OR any service they list.
   //  - With a pin on the job, only workers within ALERT_RADIUS_KM (or with no location saved yet).
   let notified = 0;
+  const posterIsTest = await isTestUser(auth.sub);
   if (job.category) {
     try {
       const cat = await sql`SELECT name FROM categories WHERE slug = ${job.category}`;
@@ -92,9 +94,10 @@ export const POST = safe(async (req: NextRequest) => {
            AND (pp.primary_category = $2
                 OR EXISTS (SELECT 1 FROM provider_services s WHERE s.provider_id = pp.user_id AND s.category = $2))
            AND ($3::float8 IS NULL OR pp.lat IS NULL OR ${DISTANCE_SQL("$3", "$4")} <= $5)
+           AND (COALESCE(u.email, '') LIKE $7) = $8
          ORDER BY km ASC NULLS LAST
          LIMIT $6`,
-        [auth.sub, job.category, job.lat ?? null, job.lng ?? null, ALERT_RADIUS_KM, ALERT_LIMIT]
+        [auth.sub, job.category, job.lat ?? null, job.lng ?? null, ALERT_RADIUS_KM, ALERT_LIMIT, TEST_EMAIL_LIKE, posterIsTest]
       );
       notified = providers.length;
       await Promise.all(

@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { sql } from "@/lib/db";
 import { json, preflight, safe } from "@/lib/http";
 import { DIDIT_VERIFIED_SQL } from "@/lib/didit";
+import { TEST_DOMAIN } from "@/lib/testAccounts";
 
 export const runtime = "nodejs";
 
@@ -65,6 +66,7 @@ export const GET = safe(async (req: NextRequest) => {
     JOIN provider_profiles pp ON pp.user_id = u.id
     WHERE u.role = 'provider'
       AND u.deleted_at IS NULL
+      AND COALESCE(u.email, '') NOT LIKE '%@${TEST_DOMAIN}'
       AND pp.onboarded = true
       AND ($1::text IS NULL OR pp.primary_category = $1)
       AND ($2::text IS NULL OR u.full_name ILIKE '%' || $2 || '%' OR pp.headline ILIKE '%' || $2 || '%')

@@ -29,6 +29,7 @@ export const homeJobs = cache(async (): Promise<HomeJob[]> => {
       JOIN users u ON u.id = j.customer_id
       LEFT JOIN categories c ON c.slug = j.category
       WHERE u.deleted_at IS NULL AND j.status <> 'cancelled'
+        AND COALESCE(u.email, '') NOT LIKE '%@test-accounts.pocketjobs.invalid'
         AND j.created_at > now() - interval '180 days'
         AND length(trim(j.title)) BETWEEN 10 AND 70
       ORDER BY j.created_at DESC

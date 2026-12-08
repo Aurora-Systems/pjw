@@ -8,6 +8,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { api } from "../../lib/api";
 import { useTheme } from "../../lib/theme";
 import { AIcon, initials } from "./look";
+import TryTheApp from "./TryTheApp";
 
 /**
  * The admin's own frame, from the 3 Dec redesign: logo, one floating pill nav for every part of
@@ -136,6 +137,7 @@ export default function AdminShell({ name, email, onLogout, children }: { name: 
                       Admin{email ? ` · ${email}` : ""}
                     </div>
                   </div>
+                  <TryTheApp compact />
                   <Link href="/admin?tab=audit" role="menuitem" onClick={() => setMenu(false)}>
                     <AIcon name="clock" className="h-4 w-4" /> Audit trail
                   </Link>

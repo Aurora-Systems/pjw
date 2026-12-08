@@ -6,6 +6,7 @@ import { json, error, preflight, safe } from "@/lib/http";
 import { chargeWallet, getBalance, workEligibility, BOOST_BID_FEE, FREE_WINS } from "@/lib/wallet";
 import { track } from "@/lib/analytics";
 import { notify } from "@/lib/notify";
+import { sameWorld } from "@/lib/testAccounts";
 
 export const runtime = "nodejs";
 
@@ -58,6 +59,8 @@ export const POST = safe(async (
   const job = await sql`SELECT id, status, customer_id, title FROM jobs WHERE id = ${id}`;
   if (job.length === 0) return error("Job not found", 404);
   if (job[0].status !== "open") return error("This job is no longer open for offers", 409);
+  // Admin test accounts and real accounts never trade with each other (lib/testAccounts.ts).
+  if (!(await sameWorld(auth.sub, String(job[0].customer_id)))) return error("Job not found", 404);
   // Someone who switched to provider mode could otherwise bid on (and hire themselves for) their own job.
   if (job[0].customer_id === auth.sub) return error("You can't make an offer on your own job.", 403);
 

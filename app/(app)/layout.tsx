@@ -9,6 +9,7 @@ import OnboardingTour from "../components/OnboardingTour";
 import HelpBuddy from "../components/HelpBuddy";
 import BottomBar from "../components/BottomBar";
 import AppHeader from "../components/AppHeader";
+import TestingBar from "../components/TestingBar";
 import { FestiveScreen } from "../components/festive/Festive";
 import AdminShell from "../components/admin/AdminShell";
 import { ThemeProvider } from "../lib/theme";
@@ -96,6 +97,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-pj-slate-50">
+      <TestingBar role={user.role} />
       <AppHeader user={user} links={links} onLogout={logout} />
       <FestiveScreen />
       <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-36 lg:pb-28">{children}</main>

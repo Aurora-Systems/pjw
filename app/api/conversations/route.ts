@@ -4,6 +4,7 @@ import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
 import { json, error, preflight, safe } from "@/lib/http";
 import { maskContactInfo } from "@/lib/moderation";
+import { sameWorld } from "@/lib/testAccounts";
 
 export const runtime = "nodejs";
 
@@ -80,6 +81,8 @@ export const POST = safe(async (req: NextRequest) => {
     return error("Invalid JSON body");
   }
   if (!body.counterparty_id) return error("counterparty_id is required");
+  // Admin test accounts and real accounts never message each other (lib/testAccounts.ts).
+  if (!(await sameWorld(auth.sub, body.counterparty_id))) return error("You can't message this user.", 403);
 
   const customerId = auth.role === "provider" ? body.counterparty_id : auth.sub;
   const providerId = auth.role === "provider" ? auth.sub : body.counterparty_id;

@@ -255,3 +255,14 @@
 .pja-tabs { flex: 0 1 auto; min-width: 0; }
 .pja-acts { flex: none; }
 @media (max-width: 1480px) { .pja-logo .adm { display: none; } }
+
+/* Try the app (TryTheApp.tsx) */
+.pja-try { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; margin-bottom: 18px; }
+.pja-try .txt { flex: 1 1 320px; min-width: 0; }
+.pja-try .txt b { display: block; font-size: 17px; font-weight: 700; }
+.pja-try .txt span { display: block; margin-top: 2px; font-size: 14px; color: var(--a-muted); }
+.pja-try .acts { display: flex; flex-wrap: wrap; gap: 10px; }
+.pja-try .err { flex-basis: 100%; margin: 0; font-size: 13px; color: #dc2626; }
+.pja-try.compact { margin: 0; padding: 6px 8px 8px; }
+.pja-try.compact .acts { flex-direction: column; width: 100%; }
+.pja-try.compact .pja-btn { width: 100%; justify-content: center; }

@@ -5,6 +5,7 @@ import { getAuth } from "@/lib/auth";
 import { json, error, preflight, safe } from "@/lib/http";
 import { notify } from "@/lib/notify";
 import { canTakeWork, chargeCommissionOrFree } from "@/lib/wallet";
+import { sameWorld } from "@/lib/testAccounts";
 
 export const runtime = "nodejs";
 
@@ -75,6 +76,8 @@ export const POST = safe(async (req: NextRequest) => {
   if (!body.provider_id || !body.service) {
     return error("provider_id and service are required");
   }
+  // Admin test accounts and real accounts never trade with each other (lib/testAccounts.ts).
+  if (!(await sameWorld(auth.sub, body.provider_id))) return error("Provider not found", 404);
 
   // Retry safety: if the client resends the same idempotency_key, return the existing booking
   // instead of creating a second one (and double-charging commission).

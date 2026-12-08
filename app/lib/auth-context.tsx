@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { api, clearToken } from "./api";
+import { backToAdmin, testingFromAdmin } from "./testSession";
 import type { User } from "./types";
 
 interface AuthValue {
@@ -34,6 +35,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [refresh]);
 
   const logout = useCallback(() => {
+    // Logging out of an admin test account goes back to the admin, not to the sign-in page.
+    if (testingFromAdmin()) {
+      backToAdmin();
+      return;
+    }
     clearToken();
     setUser(null);
     window.location.href = "/login";
