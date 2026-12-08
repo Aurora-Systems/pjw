@@ -1,5 +1,5 @@
 /* Christmas decorations (Festive.tsx). Decoration only: never takes space, never takes a tap. */
-.pjx-clip, .pjx-hem, .pjx-snow, .pjx-corner, .pjx-pine, .pjx-hem-bow { pointer-events: none; user-select: none; -webkit-user-drag: none; }
+.pjx-clip, .pjx-hem, .pjx-snow, .pjx-screen, .pjx-corner, .pjx-pine, .pjx-hem-bow { pointer-events: none; user-select: none; -webkit-user-drag: none; }
 
 /* A parent that wears decorations must be a positioning box. */
 .pjx-host { position: relative; isolation: isolate; }
@@ -18,15 +18,43 @@
   100% { transform: translate3d(-6px, 340px, 0); }
 }
 
+/* Snow over the whole app: above the pages, below Ionic's sheets and alerts. A faint blue
+   edge keeps each flake visible on white cards too. */
+.pjx-screen { position: fixed; inset: 0; z-index: 30; overflow: hidden; }
+.pjx-screen .pjx-snow span { animation-name: pjx-fall-screen; scale: 1.35; box-shadow: 0 0 0 1px rgba(120, 160, 220, 0.4), 0 1px 4px rgba(50, 90, 160, 0.45); }
+@keyframes pjx-fall-screen {
+  0% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(14px, 55vh, 0); }
+  100% { transform: translate3d(-8px, 112vh, 0); }
+}
+
+/* Holly along the top edge of the tab bar (Ionic's tab bar only keeps tab buttons as children, so
+   it is drawn with the bar's own ::before and ::after), leaving the middle free for the + button.
+   AppTabs adds the pjx-tabbar class in season. */
+.pjx-tabbar::before, .pjx-tabbar::after {
+  content: ''; position: absolute; top: -8px; height: 20px; z-index: 1; pointer-events: none;
+  background: url('/festive/holly.webp') repeat-x 0 1px / auto 18px, url('/festive/holly.webp') repeat-x 48px -1px / auto 20px;
+  filter: drop-shadow(0 2px 2px rgba(15, 23, 42, 0.2));
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+}
+.pjx-tabbar::before { left: 26px; right: calc(50% + 48px); }
+.pjx-tabbar::after { left: calc(50% + 48px); right: 26px; }
+
 /* Holly along the bottom edge; it sits half over the header's edge. */
-.pjx-hem { position: absolute; left: 18px; right: 18px; bottom: -12px; height: 24px; z-index: 2; }
+.pjx-hem { position: absolute; left: 30px; right: 30px; bottom: -12px; height: 24px; z-index: 2; }
 .pjx-hem-top { top: -10px; bottom: auto; }
 .pjx-holly {
   position: absolute; inset: 0;
-  background: url('/festive/holly.webp') repeat-x left center / auto 24px;
+  /* two runs, half a sprig apart, so the joins fill in */
+  background:
+    url('/festive/holly.webp') repeat-x 0 2px / auto 22px,
+    url('/festive/holly.webp') repeat-x 52px -1px / auto 24px;
   filter: drop-shadow(0 2px 2px rgba(15, 23, 42, 0.22));
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
 }
-.pjx-hem-bow { position: absolute; right: -10px; top: -12px; width: 30px; height: 45px; filter: drop-shadow(0 3px 3px rgba(15, 23, 42, 0.22)); }
+.pjx-hem-bow { position: absolute; right: -16px; top: -16px; width: 36px; height: 54px; filter: drop-shadow(0 3px 3px rgba(15, 23, 42, 0.22)); }
 
 /* Baubles hanging from the top edge into an empty corner. */
 .pjx-corner { position: absolute; top: 0; z-index: 2; width: 78px; height: 100px; filter: drop-shadow(0 4px 4px rgba(15, 23, 42, 0.18)); transform-origin: 50% 0; animation: pjx-sway 7s ease-in-out infinite; }
@@ -39,6 +67,7 @@
 @media (min-width: 640px) { .pjx-pine { left: -28px; top: -28px; width: 152px; height: 154px; } }
 
 @media (prefers-reduced-motion: reduce) {
+  .pjx-screen { display: none; }
   .pjx-snow span, .pjx-corner { animation: none; }
   .pjx-snow span { transform: translateY(calc(var(--o) * 180px)); }
 }

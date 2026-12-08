@@ -39,30 +39,44 @@ function Photo({ name, w, h, className }: { name: string; w: number; h: number; 
   );
 }
 
-/** Soft, out-of-focus snow drifting down inside the parent. */
-export function Snow({ flakes = 6 }: { flakes?: number }) {
-  const spots = [8, 27, 46, 63, 79, 92, 36, 70];
+/** Soft, out-of-focus snow drifting down inside the parent. Positions are fixed per flake (no randomness), spread evenly. */
+export function Snow({ flakes = 10 }: { flakes?: number }) {
   return (
     <div className="pjx-snow" aria-hidden="true">
-      {Array.from({ length: flakes }, (_, i) => (
-        <span
-          key={i}
-          style={{
-            left: `${spots[i % spots.length]}%`,
-            width: `${4 + (i % 3) * 2}px`,
-            height: `${4 + (i % 3) * 2}px`,
-            ['--d' as string]: `${-i * 3.1}s`,
-            ['--t' as string]: `${15 + (i % 3) * 4}s`,
-            ['--o' as string]: String(0.5 + (i % 3) * 0.15),
-          }}
-        />
-      ))}
+      {Array.from({ length: flakes }, (_, i) => {
+        const size = 3 + ((i * 7) % 5);
+        return (
+          <span
+            key={i}
+            style={{
+              left: `${(i * 61.8 + 4) % 100}%`,
+              width: `${size}px`,
+              height: `${size}px`,
+              ['--d' as string]: `${-((i * 2.9) % 24)}s`,
+              ['--t' as string]: `${13 + ((i * 5) % 11)}s`,
+              ['--o' as string]: String(0.55 + ((i * 3) % 4) * 0.12),
+            }}
+          />
+        );
+      })}
     </div>
   );
 }
 
+/** Snow falling over the whole app, every screen. Never takes a tap; hidden when the phone asks for less motion. */
+export function FestiveScreen({ flakes = 26 }: { flakes?: number }) {
+  const on = useFestive();
+  if (!on) return null;
+  return (
+    <div className="pjx-screen" aria-hidden="true">
+      <Snow flakes={flakes} />
+    </div>
+  );
+}
+
+
 /** Snow drifting inside a header or band (the parent needs the pjx-host class). */
-export function FestiveSnow({ flakes = 6 }: { flakes?: number }) {
+export function FestiveSnow({ flakes = 12 }: { flakes?: number }) {
   const on = useFestive();
   if (!on) return null;
   return (
@@ -79,7 +93,7 @@ export function FestiveHem({ top = false }: { top?: boolean }) {
   return (
     <div className={`pjx-hem ${top ? 'pjx-hem-top' : ''}`} aria-hidden="true">
       <span className="pjx-holly" />
-      <Photo name="bow" w={30} h={45} className="pjx-hem-bow" />
+      <Photo name="bow" w={36} h={54} className="pjx-hem-bow" />
     </div>
   );
 }
@@ -102,7 +116,7 @@ export function FestiveCorner({ side = 'right', snow = true }: { side?: 'left' |
     <>
       {snow && (
         <div className="pjx-clip" aria-hidden="true">
-          <Snow flakes={5} />
+          <Snow flakes={10} />
         </div>
       )}
       <Photo name="baubles" w={78} h={100} className={`pjx-corner pjx-corner-${side}`} />
