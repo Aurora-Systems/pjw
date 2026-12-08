@@ -71,3 +71,12 @@ body:has(#pjh-hero) #main-navbar.bg-transparent :is(a, button, span):not(.bg-pj-
 body:has(#pjh-hero) #main-navbar.bg-transparent .bg-pj-slate-700 { background-color: #fff; }
 body:has(#pjh-hero) #main-navbar.bg-transparent a:hover { background-color: rgba(255, 255, 255, 0.14); }
 body:has(#pjh-hero) #main-navbar.bg-transparent span.text-pj-blue-600 { color: #93c5fd; }
+
+/* Christmas (components/festive): snow falls over the photo but under the card; on a first visit the
+   garland and snow arrive once the card has grown in. */
+.pjh > .pjx-clip { z-index: 2; }
+.pjx-hero-card > .pjx-hem { z-index: 4; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.pjh-seen) .pjh > .pjx-clip, html:not(.pjh-seen) .pjx-hero-card > .pjx-hem { animation: pjx-arrive 0.5s 2.35s both; }
+}
+@keyframes pjx-arrive { from { opacity: 0; } to { opacity: 1; } }

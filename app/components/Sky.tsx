@@ -1,5 +1,6 @@
 "use client";
 
+import { FestiveHeader } from "./festive/Festive";
 import Link from "next/link";
 import { Avatar } from "./ui";
 import Icon from "./Icon";
@@ -85,7 +86,8 @@ export function SkyHeader({
     </>
   );
   return (
-    <section className="pj-sky -mx-4 -mt-8 px-4 pb-5 pt-5 sm:mx-0 sm:mt-0 sm:rounded-[32px] sm:px-6 sm:pt-6 lg:px-10 lg:pb-9 lg:pt-8">
+    <section className="pj-sky pjx-host -mx-4 -mt-8 px-4 pb-5 pt-5 sm:mx-0 sm:mt-0 sm:rounded-[32px] sm:px-6 sm:pt-6 lg:px-10 lg:pb-9 lg:pt-8">
+      <FestiveHeader swags={16} />
       <div className="flex items-center gap-3">
         <Link href={accountHref} aria-label="Your account" className="rounded-full ring-2 ring-white/70">
           <Avatar name={name} src={avatar ?? null} size={46} />

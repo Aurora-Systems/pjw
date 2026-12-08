@@ -1,5 +1,6 @@
 "use client";
 
+import { FestiveCorner } from "../festive/Festive";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -95,7 +96,8 @@ export function AuthShell({ form }: { form: (desk: boolean) => ReactNode }) {
     <div className="min-h-[100svh] bg-pj-slate-100 lg:p-6 lg:flex lg:items-center">
       {/* desktop: crew on pale blue, form on the right */}
       <div className="hidden lg:grid w-full max-w-[1240px] mx-auto min-h-[640px] grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] bg-white rounded-[22px] overflow-hidden border border-pj-slate-200">
-        <div className="bg-pj-blue-50 flex flex-col justify-between gap-3 p-8">
+        <div className="pjx-host bg-pj-blue-50 flex flex-col justify-between gap-3 p-8">
+          <FestiveCorner snow={false} />
           <Link href="/" className="text-2xl font-extrabold tracking-tight text-pj-slate-900">
             Pocket<span className="text-pj-blue-600">Jobs</span>
           </Link>
@@ -107,7 +109,8 @@ export function AuthShell({ form }: { form: (desk: boolean) => ReactNode }) {
 
       {/* phone: tools fall into the band on top, rounded card slides up below */}
       <div className="lg:hidden flex flex-col min-h-[100svh] overflow-hidden">
-        <div className="relative h-[44svh] min-h-[260px] bg-gradient-to-b from-[#DBEAFE] to-[#EFF6FF]">
+        <div className="pjx-host relative h-[44svh] min-h-[260px] bg-gradient-to-b from-[#DBEAFE] to-[#EFF6FF]">
+          <FestiveCorner />
           <Link href="/" className="absolute left-5 top-4 z-10 text-lg font-extrabold tracking-tight text-pj-slate-900">
             Pocket<span className="text-pj-blue-600">Jobs</span>
           </Link>

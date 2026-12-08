@@ -1,5 +1,6 @@
 "use client";
 
+import { useFestive } from "./festive/Festive";
 import { useEffect, useRef, useState } from "react";
 import "./pocky.css";
 
@@ -46,8 +47,9 @@ const POSES: PockyPose[] = [
 
 /** A still Pocky, for cards and the chat header. */
 export function PockyFace({ pose = "front", className = "" }: { pose?: PockyPose; className?: string }) {
+  const dir = useFestive() ? "/pocky-xmas/" : "/pocky/";
   // eslint-disable-next-line @next/next/no-img-element -- tiny local sprite, no optimisation needed
-  return <img src={`/pocky/${pose}.webp`} alt="" draggable={false} className={`pocky-img ${className}`} />;
+  return <img src={`${dir}${pose}.webp`} alt="" draggable={false} className={`pocky-img ${className}`} />;
 }
 
 type Pos = { x: number; y: number };
@@ -72,6 +74,7 @@ export function PockyBall({
   mood?: "idle" | "thinking" | "talking";
 }) {
   const [pos, setPos] = useState<Pos | null>(null);
+  const dir = useFestive() ? "/pocky-xmas/" : "/pocky/";
   const [rolling, setRolling] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [sleeping, setSleeping] = useState(false);
@@ -306,7 +309,7 @@ export function PockyBall({
         <span className="pocky-body">
           {POSES.map((p) => (
             // eslint-disable-next-line @next/next/no-img-element -- every pose stays loaded so switching never flickers
-            <img key={p} src={`/pocky/${p}.webp`} alt="" draggable={false} className={p === pose ? "on" : ""} />
+            <img key={p} src={`${dir}${p}.webp`} alt="" draggable={false} className={p === pose ? "on" : ""} />
           ))}
         </span>
       </button>

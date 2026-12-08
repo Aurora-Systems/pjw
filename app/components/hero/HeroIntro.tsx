@@ -1,3 +1,4 @@
+import { FestiveHem, FestiveSnow } from "../festive/Festive";
 import type { ReactNode } from "react";
 import HeroReel from "./HeroReel";
 import "./hero.css";
@@ -30,8 +31,13 @@ export default function HeroIntro({ children }: { children: ReactNode }) {
       <span className="pjh-corner left-6 bottom-6">Est. Marondera</span>
       <span className="pjh-corner right-6 bottom-6">Free to post</span>
 
-      <div className="pjh-card w-full max-w-[640px] bg-white px-6 py-8 sm:px-10 sm:py-10 shadow-[0_30px_80px_-30px_rgba(15,23,42,.55)]">
-        <div className="pjh-in text-center">{children}</div>
+      <FestiveSnow flakes={8} />
+      {/* same box as the card; the garland hangs from it because the card clips its own edges */}
+      <div className="pjx-hero-card relative z-[3] w-full max-w-[640px]">
+        <div className="pjh-card w-full max-w-[640px] bg-white px-6 py-8 sm:px-10 sm:py-10 shadow-[0_30px_80px_-30px_rgba(15,23,42,.55)]">
+          <div className="pjh-in text-center">{children}</div>
+        </div>
+        <FestiveHem swags={8} top />
       </div>
     </section>
   );
