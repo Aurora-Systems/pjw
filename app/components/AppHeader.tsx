@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -53,6 +53,26 @@ export default function AppHeader({ user, links, onLogout }: { user: User; links
   const [q, setQ] = useState("");
   const box = useRef<HTMLDivElement>(null);
   useOutside(box, () => setMenu(null), menu !== null);
+
+  // The desktop pill sits between the logo and the buttons on the right. With many pages (a
+  // worker with a wallet has eight) it can be wider than that gap on laptop screens and would
+  // slide under the theme switch, so it is measured: when it doesn't fit, the pages move to the
+  // scrolling row under the bar (the same row phones use) instead.
+  const slot = useRef<HTMLDivElement>(null);
+  const [fits, setFits] = useState(true);
+  useLayoutEffect(() => {
+    const el = slot.current;
+    if (!el) return;
+    const check = () => {
+      const nav = el.firstElementChild as HTMLElement | null;
+      setFits(!nav || nav.scrollWidth <= el.clientWidth + 1);
+    };
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  }, [links.length]);
 
   // Counts for the badges and the bell, refreshed as the person moves around the app.
   useEffect(() => {
@@ -142,7 +162,9 @@ export default function AppHeader({ user, links, onLogout }: { user: User; links
           </span>
         </Link>
 
-        <div className="hidden min-w-0 flex-1 justify-center lg:flex">{pill(false)}</div>
+        <div ref={slot} className={`hidden min-w-0 flex-1 justify-center overflow-hidden lg:flex ${fits ? "" : "invisible"}`} aria-hidden={fits ? undefined : true}>
+          {pill(false)}
+        </div>
         <div className="flex-1 lg:hidden" />
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
@@ -232,7 +254,9 @@ export default function AppHeader({ user, links, onLogout }: { user: User; links
         </div>
       </div>
 
-      {pathname !== "/dashboard" && <div className="-mt-2 overflow-x-auto px-4 pb-2 lg:hidden">{pill(true)}</div>}
+      {pathname !== "/dashboard" && <div className={`-mt-2 overflow-x-auto px-4 pb-2 ${fits ? "lg:hidden" : ""}`}>{pill(true)}</div>}
+      {/* Desktop with too many pages for the bar: same row, also on the dashboard (no tab bar there). */}
+      {pathname === "/dashboard" && !fits && <div className="-mt-2 hidden overflow-x-auto px-4 pb-2 lg:block">{pill(true)}</div>}
     </header>
   );
 }
