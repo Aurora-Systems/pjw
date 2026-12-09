@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { sql } from "@/lib/db";
-import { getAuth } from "@/lib/auth";
+import { getAuth, isAdmin, ADMIN_MFA_MESSAGE } from "@/lib/auth";
 import { rateLimit } from "@/lib/ratelimit";
 import { securityEvent } from "@/lib/observability";
 import { logAdminAction } from "@/lib/admin-audit";
@@ -18,7 +18,8 @@ export function OPTIONS(req: Request) {
 export const GET = safe(async (req: NextRequest) => {
   const auth = await getAuth(req);
   if (!auth) return error("Unauthorized", 401);
-  if (auth.role !== "admin") {
+  if (auth.role === "admin" && auth.mfaPending) return error(ADMIN_MFA_MESSAGE, 403, "admin_mfa_required");
+  if (!isAdmin(auth)) {
     securityEvent("auth.admin_denied", { user: auth.sub, role: auth.role, method: req.method, path: "/api/admin/verifications" });
     return error("Admins only", 403);
   }
@@ -44,7 +45,8 @@ export const GET = safe(async (req: NextRequest) => {
 export const PATCH = safe(async (req: NextRequest) => {
   const auth = await getAuth(req);
   if (!auth) return error("Unauthorized", 401);
-  if (auth.role !== "admin") {
+  if (auth.role === "admin" && auth.mfaPending) return error(ADMIN_MFA_MESSAGE, 403, "admin_mfa_required");
+  if (!isAdmin(auth)) {
     securityEvent("auth.admin_denied", { user: auth.sub, role: auth.role, method: req.method, path: "/api/admin/verifications" });
     return error("Admins only", 403);
   }

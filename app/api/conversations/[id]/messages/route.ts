@@ -5,7 +5,7 @@ import { getAuth } from "@/lib/auth";
 import { json, error, preflight, safe } from "@/lib/http";
 import { notify } from "@/lib/notify";
 import { hasContactInfo, maskContactInfo } from "@/lib/moderation";
-import { isOurUploadUrl } from "@/lib/r2";
+import { isOurUploadUrl, isPrivateRef, isOwnPrivateRef, withAttachmentLinks } from "@/lib/r2";
 
 export const runtime = "nodejs";
 
@@ -78,7 +78,8 @@ export const GET = safe(async (
     return { ...m, body: cleaned, masked: cleaned !== body };
   });
 
-  return json({ messages: shaped, contact_masking: true });
+  // Private attachments become one-hour links for the two people in this chat.
+  return json({ messages: await withAttachmentLinks(shaped), contact_masking: true });
 });
 
 /** POST /api/conversations/:id/messages — send a message. */
@@ -123,8 +124,12 @@ export const POST = safe(async (
   const text = body.body?.trim() ?? "";
   const attachmentUrl = body.attachment_url?.trim() || null;
   if (!text && !attachmentUrl) return error("Message body or attachment is required");
-  // Only URLs we minted for our own R2 bucket may be stored — never arbitrary links.
-  if (attachmentUrl && !isOurUploadUrl(attachmentUrl)) return error("Invalid attachment URL");
+  // Only files we stored may be attached — never arbitrary links. A private file must be one the
+  // sender uploaded themselves.
+  if (attachmentUrl) {
+    const ok = isPrivateRef(attachmentUrl) ? isOwnPrivateRef(attachmentUrl, auth.sub) : isOurUploadUrl(attachmentUrl);
+    if (!ok) return error("Invalid attachment URL");
+  }
   const attachmentType = attachmentUrl ? body.attachment_type?.trim() || null : null;
   const attachmentName = attachmentUrl ? body.attachment_name?.trim().slice(0, 200) || null : null;
 
@@ -154,5 +159,6 @@ export const POST = safe(async (
       id,
     });
   }
-  return json({ message: rows[0] }, { status: 201 });
+  const [sent] = await withAttachmentLinks([rows[0]]);
+  return json({ message: sent }, { status: 201 });
 });

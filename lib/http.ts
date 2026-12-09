@@ -51,7 +51,7 @@ export function allowedOrigin(origin: string | null): string | null {
 }
 
 const CORS_METHODS = "GET,POST,PUT,PATCH,DELETE,OPTIONS";
-const CORS_HEADERS = "Content-Type, Authorization";
+const CORS_HEADERS = "Content-Type, Authorization, X-PJ-Session";
 
 /** Add the CORS headers for this request's origin (nothing for an origin that isn't allowed). */
 export function withCors(res: Response, req?: Request | null): Response {
@@ -86,16 +86,19 @@ export function json(data: unknown, init?: { status?: number; edgeCacheSeconds?:
   return NextResponse.json(data, { status: init?.status ?? 200, headers });
 }
 
-export function error(message: string, status = 400) {
-  return json({ error: message }, { status });
+export function error(message: string, status = 400, code?: string) {
+  return json(code ? { error: message, code } : { error: message }, { status });
 }
 
 /** Throwable HTTP error — `safe()` turns it into a JSON response with the given status. */
 export class HttpError extends Error {
   status: number;
-  constructor(message: string, status = 400) {
+  /** Optional machine-readable reason for clients (e.g. "admin_mfa_required"). */
+  code?: string;
+  constructor(message: string, status = 400, code?: string) {
     super(message);
     this.status = status;
+    this.code = code;
     this.name = "HttpError";
   }
 }
@@ -165,7 +168,7 @@ export function safe<A extends unknown[]>(
     try {
       return withCors(await handler(...args), req);
     } catch (e) {
-      if (e instanceof HttpError) return withCors(error(e.message, e.status), req);
+      if (e instanceof HttpError) return withCors(error(e.message, e.status, e.code), req);
       const status = inputErrorStatus(e);
       if (status) return withCors(error("That request isn't valid.", status), req);
       // Lazy import to avoid any import cycle; central error capture (Sentry-ready).

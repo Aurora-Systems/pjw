@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import crypto from "crypto";
 
@@ -140,4 +140,86 @@ export async function putObject(key: string, body: Buffer | Uint8Array, contentT
 /** Best-effort delete of an object (e.g. when a portfolio item is removed). */
 export async function deleteObject(key: string): Promise<void> {
   await client().send(new DeleteObjectCommand({ Bucket: bucket(), Key: key }));
+}
+
+/* ---------------- private files (chat attachments) ---------------- */
+
+/*
+ * Chat attachments (documents, photos people send each other) go to a SEPARATE bucket with no
+ * public access, R2_PRIVATE_BUCKET. The database keeps a reference ("r2p:<key>"), never a link;
+ * each time a chat is loaded, the server hands its two participants (and admins) a link that
+ * works for one hour. Without R2_PRIVATE_BUCKET, chat uploads keep working as before (public
+ * CDN), so this switches on by setting the variable.
+ *
+ * Keys carry the uploader's id (private/chat/<user>/<uuid>.<ext>), so a message can only attach
+ * a file its sender uploaded.
+ */
+export const PRIVATE_REF = "r2p:";
+const PRIVATE_LINK_SECONDS = 3600;
+
+export function isPrivateStorageConfigured(): boolean {
+  return isR2Configured() && Boolean(process.env.R2_PRIVATE_BUCKET);
+}
+
+function privateBucket(): string {
+  const b = process.env.R2_PRIVATE_BUCKET;
+  if (!b) throw new Error("Private storage is not configured (R2_PRIVATE_BUCKET missing).");
+  return b;
+}
+
+/** A new private key for something `userId` uploads (e.g. private/chat/<user>/<uuid>.pdf). */
+export function newPrivateKey(kind: string, userId: string, mime: string): string {
+  const safeKind = (kind || "other").replace(/[^a-z0-9_-]/gi, "").toLowerCase() || "other";
+  const safeUser = userId.replace(/[^a-z0-9-]/gi, "");
+  return `private/${safeKind}/${safeUser}/${crypto.randomUUID()}.${EXT[mime] || "bin"}`;
+}
+
+/** Presigned PUT into the private bucket (same size cap as public uploads). */
+export function presignPrivatePut(key: string, contentType: string, contentLength: number, expiresInSeconds = 300): Promise<string> {
+  const cmd = new PutObjectCommand({ Bucket: privateBucket(), Key: key, ContentType: contentType, ContentLength: contentLength });
+  return getSignedUrl(client(), cmd, { expiresIn: expiresInSeconds });
+}
+
+export function isPrivateRef(url: string | null | undefined): url is string {
+  return typeof url === "string" && url.startsWith(PRIVATE_REF);
+}
+
+/** The key inside a private reference, if it is a well-formed one. */
+export function keyFromPrivateRef(ref: string): string | null {
+  const key = ref.slice(PRIVATE_REF.length);
+  return /^private\/[a-z0-9_-]+\/[a-z0-9-]+\/[0-9a-f-]{36}\.[a-z0-9]{2,5}$/i.test(key) ? key : null;
+}
+
+/** True when `ref` is a private file uploaded by `userId` (what a message may attach). */
+export function isOwnPrivateRef(ref: string, userId: string, kind = "chat"): boolean {
+  const key = keyFromPrivateRef(ref);
+  return !!key && key.startsWith(`private/${kind}/${userId.replace(/[^a-z0-9-]/gi, "")}/`);
+}
+
+/**
+ * Turn a stored attachment value into something a client can open: private references become a
+ * one-hour link; anything else (older public CDN links) is returned unchanged.
+ */
+export async function attachmentLink(value: string | null | undefined, filename?: string | null): Promise<string | null> {
+  if (!value) return null;
+  if (!isPrivateRef(value)) return value;
+  const key = keyFromPrivateRef(value);
+  if (!key || !process.env.R2_PRIVATE_BUCKET) return null;
+  const cmd = new GetObjectCommand({
+    Bucket: privateBucket(),
+    Key: key,
+    ...(filename ? { ResponseContentDisposition: `inline; filename="${filename.replace(/["\\r\n]/g, "_").slice(0, 120)}"` } : {}),
+  });
+  return getSignedUrl(client(), cmd, { expiresIn: PRIVATE_LINK_SECONDS });
+}
+
+/** Sign every attachment in a list of messages (for the people allowed to read them). */
+export async function withAttachmentLinks<T extends { attachment_url?: unknown; attachment_name?: unknown }>(rows: T[]): Promise<T[]> {
+  return Promise.all(
+    rows.map(async (r) =>
+      isPrivateRef(r.attachment_url as string)
+        ? { ...r, attachment_url: await attachmentLink(r.attachment_url as string, (r.attachment_name as string) ?? null) }
+        : r
+    )
+  );
 }

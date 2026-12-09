@@ -47,6 +47,9 @@ const CRITICAL = new Set([
   "auth.admin_denied",
   "wallet.integrity",
   "payment.amount_mismatch",
+  "auth.mfa_failed",
+  "auth.refresh_reuse",
+  "admin.mfa_reset",
 ]);
 const lastAlert = new Map<string, number>();
 

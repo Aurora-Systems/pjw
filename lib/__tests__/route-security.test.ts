@@ -45,6 +45,7 @@ const PUBLIC: Record<string, string> = {
   "cron/reconcile-payments": "CRON_SECRET",
   "cron/rescue-jobs": "CRON_SECRET",
   "csp-report": "browsers send CSP violation reports without signing in; capped per address, stores nothing",
+  "auth/refresh": "the refresh token (256-bit, single use) is the proof; capped per address",
 };
 
 const checksCaller = (src: string) => /\b(getAuth|requireAuth|requireRole)\(/.test(src);
@@ -90,7 +91,7 @@ describe("API security guard rails", () => {
   it("every admin route checks for the admin role", () => {
     const bad = all
       .filter((r) => r.name.startsWith("admin/"))
-      .filter((r) => !/requireRole\(req, "admin"\)/.test(r.src) && !/role !== "admin"/.test(r.src))
+      .filter((r) => !/requireRole\(req, "admin"\)/.test(r.src) && !/role !== "admin"|!isAdmin\(auth\)/.test(r.src))
       .map((r) => r.name);
     expect(bad).toEqual([]);
   });

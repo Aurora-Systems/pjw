@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import ResendOtp from "../components/ResendOtp";
 import { AuthShell, CodeBoxes, field, goBtn } from "../components/crew/AuthShell";
 import { crewBus } from "../components/crew/sprites";
-import { api, setToken, ApiError } from "../lib/api";
+import { api, setSession, ApiError } from "../lib/api";
 
 /**
  * Where to go after signing in. A shared job sends people here with ?next=/work?job=…, so they
@@ -53,8 +53,9 @@ export default function LoginPage() {
     if (busy) return;
     setBusy(true);
     try {
-      const { token, user } = await api.verifyOtp({ email: email.trim().toLowerCase(), otp: code.trim() });
-      setToken(token);
+      const signedIn = await api.verifyOtp({ email: email.trim().toLowerCase(), otp: code.trim() });
+      const user = signedIn.user;
+      setSession(signedIn);
       crewBus.emit({ type: "win" });
       setTimeout(() => router.push(afterSignIn(user?.role)), 700);
     } catch (err) {

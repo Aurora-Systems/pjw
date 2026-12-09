@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import ResendOtp from "../components/ResendOtp";
 import { AuthShell, CodeBoxes, field, goBtn } from "../components/crew/AuthShell";
 import { crewBus } from "../components/crew/sprites";
-import { api, setToken, ApiError } from "../lib/api";
+import { api, setSession, ApiError } from "../lib/api";
 import type { AccountType, UserRole } from "../lib/types";
 
 const ROLES: { value: UserRole; title: string; sub: string; icon: string }[] = [
@@ -55,7 +55,7 @@ export default function SignupPage() {
     if (busy) return;
     setBusy(true);
     try {
-      const { token } = await api.verifyOtp({
+      const signedIn = await api.verifyOtp({
         email: email.trim().toLowerCase(),
         otp: code.trim(),
         role,
@@ -63,7 +63,7 @@ export default function SignupPage() {
         account_type: role === "corporate" ? accountType : undefined,
         signup: true,
       });
-      setToken(token);
+      setSession(signedIn);
       crewBus.emit({ type: "win" });
       setTimeout(() => router.push("/dashboard"), 700);
     } catch (err) {

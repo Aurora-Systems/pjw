@@ -4,9 +4,14 @@ import { getAuth } from "@/lib/auth";
 import { json, error, preflight, safe } from "@/lib/http";
 import {
   isR2Configured,
+  isPrivateStorageConfigured,
   newKey,
+  newPrivateKey,
   presignPut,
+  presignPrivatePut,
   publicUrl,
+  attachmentLink,
+  PRIVATE_REF,
   ALLOWED_IMAGE_TYPES,
   ALLOWED_DOC_TYPES,
   MAX_UPLOAD_BYTES,
@@ -57,6 +62,15 @@ export const POST = safe(async (req: NextRequest) => {
   }
   if (size > MAX_UPLOAD_BYTES) {
     return error(isChat ? "File too large (max 6MB)" : "Image too large (max 6MB)", 413);
+  }
+
+  // Chat attachments are private when the private bucket is set up: `url` is then a reference to
+  // store on the message (never a public link), and `view_url` a one-hour link for a preview.
+  if (isChat && isPrivateStorageConfigured()) {
+    const key = newPrivateKey("chat", auth.sub, mime);
+    const uploadUrl = await presignPrivatePut(key, mime, size);
+    const url = PRIVATE_REF + key;
+    return json({ key, uploadUrl, url, view_url: await attachmentLink(url), private: true }, { status: 201 });
   }
 
   const key = newKey(kind, mime);

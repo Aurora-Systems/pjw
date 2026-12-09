@@ -51,32 +51,99 @@ import type {
 } from "./types";
 
 const TOKEN_KEY = "pj_token";
+/** The device session's refresh token (sessions that renew themselves; see lib/auth.ts). */
+const REFRESH_KEY = "pj_refresh";
 
 export function getToken(): string | null {
   if (typeof window === "undefined") return null;
   return window.localStorage.getItem(TOKEN_KEY);
 }
+/** Replace only the short sign-in token (e.g. after a role switch); the session stays. */
 export function setToken(token: string) {
   window.localStorage.setItem(TOKEN_KEY, token);
 }
+export function getRefreshToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(REFRESH_KEY);
+}
+/** Store a whole sign-in answer: the token and, when the server gave one, the refresh token. */
+export function setSession(s: { token: string; refresh_token?: string }) {
+  window.localStorage.setItem(TOKEN_KEY, s.token);
+  if (s.refresh_token) window.localStorage.setItem(REFRESH_KEY, s.refresh_token);
+  else window.localStorage.removeItem(REFRESH_KEY);
+}
 export function clearToken() {
   window.localStorage.removeItem(TOKEN_KEY);
+  window.localStorage.removeItem(REFRESH_KEY);
+}
+
+/** Ends this device's session on the server too (best effort), then forgets it locally. */
+export async function signOutThisDevice(): Promise<void> {
+  const token = getToken();
+  const refresh_token = getRefreshToken();
+  clearToken();
+  try {
+    await fetch("/api/auth/logout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(refresh_token ? { refresh_token } : {}),
+    });
+  } catch {
+    /* offline: the refresh token is gone from this browser anyway */
+  }
+}
+
+/**
+ * Swap the refresh token for a new pair. One at a time: parallel requests that all hit an
+ * expired token share a single refresh (each refresh token works once).
+ */
+let refreshing: Promise<boolean> | null = null;
+async function renewSession(): Promise<boolean> {
+  const refresh_token = getRefreshToken();
+  if (!refresh_token) return false;
+  if (!refreshing) {
+    refreshing = (async () => {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const res = await fetch("/api/auth/refresh", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refresh_token: getRefreshToken() }),
+        }).catch(() => null);
+        if (!res) return false;
+        if (res.status === 409) continue; // another tab renewed it a moment ago: try again
+        if (!res.ok) {
+          if (res.status === 401) clearToken();
+          return false;
+        }
+        setSession(await res.json());
+        return true;
+      }
+      return false;
+    })().finally(() => {
+      refreshing = null;
+    });
+  }
+  return refreshing;
 }
 
 export class ApiError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  /** Machine-readable reason from the server, e.g. "admin_mfa_required". */
+  code?: string;
+  constructor(message: string, status: number, code?: string) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
 async function request<T>(
   path: string,
-  opts: { method?: string; body?: unknown; auth?: boolean } = {}
+  opts: { method?: string; body?: unknown; auth?: boolean; retried?: boolean } = {}
 ): Promise<T> {
   const { method = "GET", body, auth = false } = opts;
-  const headers: Record<string, string> = {};
+  // This website supports sessions that renew themselves (short tokens + refresh).
+  const headers: Record<string, string> = { "X-PJ-Session": "refresh" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (auth) {
     const token = getToken();
@@ -89,12 +156,17 @@ async function request<T>(
   });
   const text = await res.text();
   const data = text ? JSON.parse(text) : null;
-  if (!res.ok) throw new ApiError(data?.error || `Request failed (${res.status})`, res.status);
+  // Sign-in token ran out: renew the session once and repeat the request.
+  if (res.status === 401 && auth && !opts.retried && getRefreshToken() && (await renewSession())) {
+    return request<T>(path, { ...opts, retried: true });
+  }
+  if (!res.ok) throw new ApiError(data?.error || `Request failed (${res.status})`, res.status, data?.code);
   return data as T;
 }
 
 interface AuthResponse {
   token: string;
+  refresh_token?: string;
   user: User;
 }
 
@@ -106,6 +178,14 @@ export const api = {
   devLogin: (body: { email: string; role?: UserRole; full_name?: string; account_type?: AccountType }) =>
     request<AuthResponse>("/auth/dev-login", { method: "POST", body }),
   me: () => request<{ user: User }>("/auth/me", { auth: true }),
+  // Admin two-step sign-in (authenticator app)
+  mfaSetup: () => request<{ secret: string; otpauth_url: string; qr_svg: string }>("/auth/mfa/setup", { method: "POST", auth: true }),
+  mfaEnable: (code: string) =>
+    request<{ token: string; refresh_token?: string; recovery_codes: string[] }>("/auth/mfa/enable", { method: "POST", body: { code }, auth: true }),
+  mfaVerify: (code: string) =>
+    request<{ token: string; recovery_left?: number }>("/auth/mfa/verify", { method: "POST", body: { code }, auth: true }),
+  resetAdminMfa: (id: string, reason?: string) =>
+    request<{ ok: boolean }>(`/admin/users/${id}/mfa-reset`, { method: "POST", body: { reason }, auth: true }),
   becomeProvider: () => request<AuthResponse>("/account/become-provider", { method: "POST", auth: true }),
   becomeCustomer: () => request<AuthResponse>("/account/become-customer", { method: "POST", auth: true }),
 
@@ -174,9 +254,9 @@ export const api = {
   deleteAccount: () => request<{ ok: boolean }>("/account", { method: "DELETE", auth: true }),
   /** Download a copy of your data (triggers a file save in the browser). */
   downloadMyData: async () => {
-    const res = await fetch("/api/account/export", {
-      headers: { Authorization: `Bearer ${getToken() ?? ""}` },
-    });
+    const get = () => fetch("/api/account/export", { headers: { Authorization: `Bearer ${getToken() ?? ""}` } });
+    let res = await get();
+    if (res.status === 401 && (await renewSession())) res = await get();
     if (!res.ok) {
       const t = await res.text();
       throw new ApiError(JSON.parse(t || "{}")?.error || "Could not prepare your data", res.status);

@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
+import { mfaStatus } from "@/lib/adminMfa";
 import { json, error, preflight, safe } from "@/lib/http";
 
 export const runtime = "nodejs";
@@ -25,5 +26,7 @@ export const GET = safe(async (req: NextRequest) => {
     WHERE u.id = ${auth.sub}
   `;
   if (rows.length === 0) return error("User not found", 404);
-  return json({ user: rows[0] });
+  // Admins: whether the authenticator code check is set up / needed / done (drives the console gate).
+  const admin_mfa = await mfaStatus(auth);
+  return json({ user: admin_mfa ? { ...rows[0], admin_mfa } : rows[0] });
 });

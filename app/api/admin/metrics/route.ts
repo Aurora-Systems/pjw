@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { sql } from "@/lib/db";
-import { getAuth } from "@/lib/auth";
+import { getAuth, isAdmin, ADMIN_MFA_MESSAGE } from "@/lib/auth";
 import { json, error, preflight, safe } from "@/lib/http";
 
 export const runtime = "nodejs";
@@ -39,7 +39,8 @@ const pct = (part: number, whole: number) => (whole ? Math.round((part / whole) 
 export const GET = safe(async (req: NextRequest) => {
   const auth = await getAuth(req);
   if (!auth) return error("Unauthorized", 401);
-  if (auth.role !== "admin") return error("Admins only", 403);
+  if (auth.role === "admin" && auth.mfaPending) return error(ADMIN_MFA_MESSAGE, 403, "admin_mfa_required");
+  if (!isAdmin(auth)) return error("Admins only", 403);
 
   const [
     users,

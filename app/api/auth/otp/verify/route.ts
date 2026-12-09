@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { verifySignInOtp } from "@/lib/neonauth";
 import { resolveLocalUser, getSessionUser, type AccountType } from "@/lib/users";
-import { signToken, type UserRole } from "@/lib/auth";
+import { issueSession, type UserRole } from "@/lib/auth";
 import { json, error, preflight, safe } from "@/lib/http";
 import { rateLimit, clientIp } from "@/lib/ratelimit";
 import { track } from "@/lib/analytics";
@@ -49,8 +49,8 @@ export const POST = safe(async (req: NextRequest) => {
     if (otp !== reviewCode()) return error("Invalid or expired code", 401);
     const rvUser = await resolveLocalUser("apple-review", email, "App Review", "customer", null, true);
     if (!rvUser) return error("Could not sign in the review account", 500);
-    const rvToken = await signToken({ sub: rvUser.id, role: rvUser.role, name: rvUser.full_name });
-    return json({ token: rvToken, user: (await getSessionUser(rvUser.id)) ?? rvUser });
+    const rvSession = await issueSession(req, rvUser);
+    return json({ ...rvSession, user: (await getSessionUser(rvUser.id)) ?? rvUser });
   }
 
   // Sign-up must collect a name (proper onboarding); sign-in must not create accounts.
@@ -82,8 +82,8 @@ export const POST = safe(async (req: NextRequest) => {
   if (!user) {
     return error("No account found for this email. Please create an account.", 404);
   }
-  const token = await signToken({ sub: user.id, role: user.role, name: user.full_name });
+  const session = await issueSession(req, user);
   track(user.id, signup ? "signup_completed" : "login", { role: user.role });
   // Return the FULL user (incl. provider_onboarded) so the client routes correctly on sign-in.
-  return json({ token, user: (await getSessionUser(user.id)) ?? user });
+  return json({ ...session, user: (await getSessionUser(user.id)) ?? user });
 });

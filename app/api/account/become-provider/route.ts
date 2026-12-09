@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { sql } from "@/lib/db";
-import { getAuth, signToken } from "@/lib/auth";
+import { getAuth, reissueToken } from "@/lib/auth";
 import { rateLimit } from "@/lib/ratelimit";
 import { json, error, preflight, safe } from "@/lib/http";
 
@@ -46,6 +46,7 @@ export const POST = safe(async (req: NextRequest) => {
     WHERE u.id = ${auth.sub}
   `;
   const user = rows[0];
-  const token = await signToken({ sub: user.id, role: user.role, name: user.full_name });
-  return json({ token, user });
+  // Same device session, new role in the token (the role is re-read from the database anyway).
+  const session = await reissueToken({ ...auth, role: user.role, name: user.full_name });
+  return json({ ...session, user });
 });

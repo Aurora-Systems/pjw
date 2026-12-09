@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
-import { api, clearToken } from "./api";
+import { api, clearToken, signOutThisDevice } from "./api";
 import { backToAdmin, testingFromAdmin } from "./testSession";
 import type { User } from "./types";
 
@@ -40,9 +40,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       backToAdmin();
       return;
     }
-    clearToken();
     setUser(null);
-    window.location.href = "/login";
+    // End this device's session on the server as well, then go to sign-in.
+    void signOutThisDevice().finally(() => {
+      window.location.href = "/login";
+    });
   }, []);
 
   return <Ctx.Provider value={{ user, loading, refresh, logout }}>{children}</Ctx.Provider>;

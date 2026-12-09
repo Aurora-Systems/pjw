@@ -33,7 +33,10 @@ const waNumber = (phone: string) => {
   return d.startsWith("0") ? `263${d.slice(1)}` : d;
 };
 
-type Dialog = { kind: "gate"; user: AdminUser; next: boolean } | { kind: "ban"; user: AdminUser; next: boolean };
+type Dialog =
+  | { kind: "gate"; user: AdminUser; next: boolean }
+  | { kind: "ban"; user: AdminUser; next: boolean }
+  | { kind: "mfa-reset"; user: AdminUser };
 
 export default function PeopleTab({
   initialQ = "",
@@ -204,6 +207,7 @@ export default function PeopleTab({
           onSent={say}
           onGate={(next) => setDialog({ kind: "gate", user: open, next })}
           onBan={(next) => setDialog({ kind: "ban", user: open, next })}
+          onMfaReset={() => setDialog({ kind: "mfa-reset", user: open })}
           onWallet={() => onOpenWallet(open)}
           onJobs={() => onOpenJobs(open)}
         />
@@ -251,6 +255,22 @@ export default function PeopleTab({
         </ConfirmDialog>
       )}
 
+      {dialog?.kind === "mfa-reset" && (
+        <ConfirmDialog
+          title={`Reset ${dialog.user.full_name}'s two-step sign-in?`}
+          confirmLabel="Reset two-step sign-in"
+          danger
+          reasonRequired
+          onClose={() => setDialog(null)}
+          onConfirm={async (reason) => {
+            await api.resetAdminMfa(dialog.user.id, reason || undefined);
+            say(`${dialog.user.full_name} is signed out and will set up two-step sign-in again.`);
+          }}
+        >
+          <p>Use this only when they&apos;ve lost their phone and recovery codes. They&apos;re signed out everywhere and set up their authenticator again at their next sign-in.</p>
+        </ConfirmDialog>
+      )}
+
       {toast && (
         <div role="status" className="pja-toast">
           {toast}
@@ -266,6 +286,7 @@ function PersonDrawer({
   onSent,
   onGate,
   onBan,
+  onMfaReset,
   onWallet,
   onJobs,
 }: {
@@ -274,6 +295,7 @@ function PersonDrawer({
   onSent: (msg: string) => void;
   onGate: (next: boolean) => void;
   onBan: (next: boolean) => void;
+  onMfaReset: () => void;
   onWallet: () => void;
   onJobs: () => void;
 }) {
@@ -402,6 +424,11 @@ function PersonDrawer({
           {u.role === "provider" && !u.banned && (
             <button className="pja-btn ghost" onClick={() => onGate(!u.id_verified)}>
               {u.id_verified ? "Revoke approval" : "Approve to work"}
+            </button>
+          )}
+          {u.role === "admin" && (
+            <button className="pja-btn ghost" onClick={onMfaReset}>
+              Reset two-step sign-in
             </button>
           )}
           {u.role !== "admin" && (

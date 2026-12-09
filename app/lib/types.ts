@@ -20,6 +20,8 @@ export interface User {
   has_wallet?: boolean;
   client_rating?: string | null;
   client_reviews_count?: number;
+  /** Admins only: the authenticator code check (two-step sign-in). */
+  admin_mfa?: { enrolled: boolean; required: boolean; verified: boolean; pending: boolean } | null;
 }
 
 export interface Category {

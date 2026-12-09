@@ -12,6 +12,7 @@ import AppHeader from "../components/AppHeader";
 import TestingBar from "../components/TestingBar";
 import { FestiveScreen } from "../components/festive/Festive";
 import AdminShell from "../components/admin/AdminShell";
+import { AdminMfaGate, AdminMfaSetupBanner } from "../components/admin/AdminMfa";
 import { ThemeProvider } from "../lib/theme";
 import type { UserRole } from "../lib/types";
 
@@ -48,7 +49,7 @@ const NAV: Record<UserRole, { href: string; label: string }[]> = {
 };
 
 function Shell({ children }: { children: React.ReactNode }) {
-  const { user, loading, logout } = useAuth();
+  const { user, loading, logout, refresh } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -79,8 +80,13 @@ function Shell({ children }: { children: React.ReactNode }) {
 
   // Admins get their own console frame (the 3 Dec redesign): pill nav, overview, people, safety.
   if (user.role === "admin") {
+    // Two-step sign-in: no console until the authenticator code check has passed.
+    if (user.admin_mfa?.pending) {
+      return <AdminMfaGate enrolled={user.admin_mfa.enrolled} email={user.email} onDone={refresh} onLogout={logout} />;
+    }
     return (
       <AdminShell name={user.full_name} email={user.email} onLogout={logout}>
+        {user.admin_mfa && !user.admin_mfa.enrolled && <AdminMfaSetupBanner onDone={refresh} />}
         {children}
       </AdminShell>
     );
