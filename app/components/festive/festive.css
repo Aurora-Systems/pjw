@@ -32,23 +32,47 @@
 .pjx-screen-big .pjx-snow span { scale: 2.3; }
 .pjx-screen-big .pjx-snow span:nth-child(3n) { scale: 3; }
 
-/* Ribbons along the very top of a header: behind its content (z-index -1 inside the host), just
-   under the phone's status bar. */
-.pjx-ribbons { position: absolute; left: 0; right: 0; top: max(0px, calc(env(safe-area-inset-top, 0px) - 8px)); height: 19px; z-index: -1;
-  background: url('/festive/ribbons.webp') repeat-x 0 0 / auto 22px; }
+/* Sharp snow crystals among the soft flakes (header snow). */
+.pjx-snow span.crystal { background: none; border-radius: 0; filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.7)); }
+.pjx-snow span.crystal svg { display: block; width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
-/* Holly along the top edge of the tab bar (Ionic's tab bar only keeps tab buttons as children, so
-   it is drawn with the bar's own ::before and ::after), leaving the middle free for the + button.
+/* Along the very top of a header, behind its content (z-index -1 inside the host): a fir garland
+   with baubles round the phone's status bar, twinkling lights strung along it, fir boughs with
+   baubles down both corners, and sometimes a big red bow in the middle. */
+.pjx-ribbons { position: absolute; left: 0; right: 0; top: 0; height: calc(env(safe-area-inset-top, 0px) + 100px); z-index: -1; overflow: hidden; border-radius: inherit;
+  background: url('/festive/fir-garland.webp') repeat-x -30px calc(env(safe-area-inset-top, 0px) - 22px) / auto 58px; }
+.pjx-ribbons-lights { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) - 12px); height: 30px; }
+.pjx-ribbons-lights .pjx-tinsel { display: none; }
+.pjx-ribbons > * { filter: drop-shadow(0 3px 3px rgba(15, 23, 42, 0.18)); }
+.pjx-ribbons, .pjx-fir-corner, .pjx-bow { pointer-events: none; user-select: none; }
+.pjx-fir-corner { position: absolute; left: -10px; top: calc(env(safe-area-inset-top, 0px) - 6px); width: 84px; height: 104px; }
+.pjx-fir-corner.right { left: auto; right: -10px; transform: scaleX(-1); }
+.pjx-bow { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) - 4px); width: 70px; height: 40px; margin-left: -35px; transform-origin: 50% 0; animation: pjx-sway 7s ease-in-out infinite; }
+
+/* Along the top edge of the tab bar (Ionic's tab bar only keeps tab buttons as children, so it is
+   drawn with the bar's own ::before and ::after), leaving the middle free for the + button: fir
+   with holly, a candy cane by the + button, and presents with a bauble sitting on the outer ends.
    AppTabs adds the pjx-tabbar class in season. */
 .pjx-tabbar::before, .pjx-tabbar::after {
-  content: ''; position: absolute; top: -12px; height: 30px; z-index: 1; pointer-events: none;
-  background: url('/festive/candy-cane.webp') no-repeat 100% 0 / auto 28px, url('/festive/holly.webp') repeat-x 0 5px / auto 18px, url('/festive/holly.webp') repeat-x 48px 3px / auto 20px;
+  content: ''; position: absolute; top: -36px; height: 52px; z-index: 1; pointer-events: none;
+  background:
+    url('/festive/present.webp') no-repeat 0 0 / auto 30px,
+    url('/festive/candy-cane.webp') no-repeat 100% 22px / auto 28px,
+    url('/festive/holly.webp') repeat-x 30px 30px / auto 16px,
+    url('/festive/fir-run.webp') repeat-x 0 22px / auto 26px;
   filter: drop-shadow(0 2px 2px rgba(15, 23, 42, 0.2));
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px);
-  mask-image: linear-gradient(90deg, transparent, #000 16px);
 }
-.pjx-tabbar::before { left: 26px; right: calc(50% + 44px); }
-.pjx-tabbar::after { left: calc(50% + 44px); right: 26px; transform: scaleX(-1); }
+.pjx-tabbar::before { left: 4px; right: calc(50% + 44px); }
+.pjx-tabbar::after { left: calc(50% + 44px); right: 4px; transform: scaleX(-1); }
+/* Presents and fir along the very bottom, in the strip under the tabs that phones keep for the home
+   bar (nothing there on phones without one). */
+ion-tab-bar.pj-tabbar.pjx-tabbar {
+  background:
+    url('/festive/present.webp') no-repeat 10px 100% / auto max(0px, calc(env(safe-area-inset-bottom, 0px) - 6px)),
+    url('/festive/present.webp') no-repeat calc(100% - 10px) 100% / auto max(0px, calc(env(safe-area-inset-bottom, 0px) - 6px)),
+    url('/festive/fir-run.webp') repeat-x 0 calc(100% + 4px) / auto max(0px, calc(env(safe-area-inset-bottom, 0px) - 8px)),
+    var(--pj-surface);
+}
 
 /* Holly along the bottom edge; it sits half over the header's edge. */
 .pjx-hem { position: absolute; left: 30px; right: 30px; bottom: -12px; height: 24px; z-index: 2; }
@@ -124,7 +148,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pjx-screen { display: none; }
-  .pjx-snow span, .pjx-corner, .pjx-corner-cane, .pjx-cane-hang, .pjx-glow, .pjx-bulb, .pjx-bell { animation: none; }
+  .pjx-snow span, .pjx-corner, .pjx-bow, .pjx-corner-cane, .pjx-cane-hang, .pjx-glow, .pjx-bulb, .pjx-bell { animation: none; }
   .pjx-glow { opacity: 0.5; }
   .pjx-snow span { transform: translateY(calc(var(--o) * 180px)); }
 }

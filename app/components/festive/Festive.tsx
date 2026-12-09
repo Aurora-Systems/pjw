@@ -133,15 +133,31 @@ export function HollyBells({ className = '' }: { className?: string }) {
   );
 }
 
-/** Soft, out-of-focus snow drifting down inside the parent. Positions are fixed per flake (no randomness), spread evenly. */
-export function Snow({ flakes = 10 }: { flakes?: number }) {
+/** A six-armed snow crystal, for the sharp flakes among the soft ones. */
+const CRYSTAL = (
+  <svg viewBox="-12 -12 24 24" aria-hidden="true">
+    {[0, 60, 120].map((r) => (
+      <g key={r} transform={`rotate(${r})`}>
+        <path d="M0 -11 V11 M-3.2 -8 L0 -5.4 L3.2 -8 M-3.2 8 L0 5.4 L3.2 8" />
+      </g>
+    ))}
+  </svg>
+);
+
+/**
+ * Soft, out-of-focus snow drifting down inside the parent, with `crystals` every third flake a
+ * bigger, sharp snow crystal. Positions are fixed per flake (no randomness), spread evenly.
+ */
+export function Snow({ flakes = 10, crystals = false }: { flakes?: number; crystals?: boolean }) {
   return (
     <div className="pjx-snow" aria-hidden="true">
       {Array.from({ length: flakes }, (_, i) => {
-        const size = 3 + ((i * 7) % 5);
+        const crystal = crystals && i % 3 === 1;
+        const size = crystal ? 11 + ((i * 5) % 8) : 3 + ((i * 7) % 5);
         return (
           <span
             key={i}
+            className={crystal ? 'crystal' : undefined}
             style={{
               left: `${(i * 61.8 + 4) % 100}%`,
               width: `${size}px`,
@@ -150,7 +166,9 @@ export function Snow({ flakes = 10 }: { flakes?: number }) {
               ['--t' as string]: `${13 + ((i * 5) % 11)}s`,
               ['--o' as string]: String(0.55 + ((i * 3) % 4) * 0.12),
             }}
-          />
+          >
+            {crystal && CRYSTAL}
+          </span>
         );
       })}
     </div>
@@ -173,12 +191,12 @@ export function FestiveScreen({ flakes = 26, big = false }: { flakes?: number; b
 
 
 /** Snow drifting inside a header or band (the parent needs the pjx-host class). */
-export function FestiveSnow({ flakes = 12 }: { flakes?: number }) {
+export function FestiveSnow({ flakes = 15 }: { flakes?: number }) {
   const on = useFestive();
   if (!on) return null;
   return (
     <div className="pjx-clip" aria-hidden="true">
-      <Snow flakes={flakes} />
+      <Snow flakes={flakes} crystals />
     </div>
   );
 }
@@ -210,20 +228,34 @@ export function FestiveHem({ top = false }: { top?: boolean }) {
 }
 
 /**
- * Beaded ribbon swags with red bows along the very top of a header (real photo). Drawn behind the
- * header's own buttons and text, so it never covers anything. The parent needs the pjx-host class.
+ * Along the very top of a header: a fir garland hung with red and gold baubles and twinkling
+ * lights, fir boughs with baubles down both top corners and, with `bow`, a big red bow in the
+ * middle (real photos). Drawn behind the header's own buttons and text, so it never covers
+ * anything. The parent needs the pjx-host class.
  */
-export function FestiveRibbons() {
+export function FestiveRibbons({ bow = false }: { bow?: boolean }) {
   const on = useFestive();
   if (!on) return null;
-  return <div className="pjx-ribbons" aria-hidden="true" />;
+  return (
+    <div className="pjx-ribbons" aria-hidden="true">
+      <span className="pjx-ribbons-lights">
+        <Garland swags={12} />
+      </span>
+      <Photo name="fir-corner" w={66} h={82} className="pjx-fir-corner" />
+      <Photo name="fir-corner" w={66} h={82} className="pjx-fir-corner right" />
+      {bow && <Photo name="bow-red" w={70} h={40} className="pjx-bow" />}
+    </div>
+  );
 }
 
-/** Everything a header wears: ribbons along the top, snow inside, the holly along its bottom edge. */
-export function FestiveHeader() {
+/**
+ * Everything a header wears: the fir garland along the top (with a red bow in the middle when
+ * `bow`: headers whose top centre is empty), snow inside, the holly along its bottom edge.
+ */
+export function FestiveHeader({ bow = false }: { bow?: boolean }) {
   return (
     <>
-      <FestiveRibbons />
+      <FestiveRibbons bow={bow} />
       <FestiveSnow />
       <FestiveHem />
     </>
