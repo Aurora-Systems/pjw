@@ -509,7 +509,7 @@ export const api = {
   // Mass notification (in-app + push)
   adminPushAudiences: () =>
     request<{ audiences: Record<"all" | "customers" | "providers" | "corporate", { people: number; push: number }> }>("/admin/push", { auth: true }),
-  adminPushSend: (body: { audience: "all" | "customers" | "providers" | "corporate"; title: string; body: string; link: "none" | "post" | "jobs-feed" | "verify" | "wallet" }) =>
+  adminPushSend: (body: { audience: "all" | "customers" | "providers" | "corporate"; title: string; body: string; link: "none" | "post" | "jobs-feed" | "verify" | "wallet" | "update" }) =>
     request<{ people: number; in_app: number; push_requested: number; push_accepted: number; push_configured: boolean }>("/admin/push", {
       method: "POST",
       body,

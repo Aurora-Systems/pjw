@@ -16,7 +16,14 @@ export const PUSH_AUDIENCES = ["all", "customers", "providers", "corporate"] as 
 export type PushAudience = (typeof PUSH_AUDIENCES)[number];
 
 /** Where tapping it takes people. Must be an entity the app's notifyRoute knows. */
-export const PUSH_LINKS = ["none", "post", "jobs-feed", "verify", "wallet"] as const;
+export const PUSH_LINKS = ["none", "post", "jobs-feed", "verify", "wallet", "update"] as const;
+
+/**
+ * "update" opens the store: OneSignal opens `url` itself when the push is tapped, so this works in
+ * every app build already on people's phones (none of them know an "update" screen). The link
+ * redirects each phone to its own store (app/download/route.ts).
+ */
+const UPDATE_URL = `${(process.env.APP_PUBLIC_URL || "https://pocketjobs.co").replace(/\/$/, "")}/download`;
 
 export const pushBroadcastSchema = z.object({
   audience: z.enum(PUSH_AUDIENCES),
@@ -92,6 +99,7 @@ export async function sendPushBroadcast(input: PushBroadcastInput) {
             headings: { en: input.title },
             contents: { en: input.body },
             data,
+            ...(input.link === "update" ? { url: UPDATE_URL } : {}),
           }),
         });
         const out = (await res.json().catch(() => null)) as { id?: string; errors?: unknown } | null;

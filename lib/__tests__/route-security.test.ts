@@ -26,6 +26,7 @@ const all = routes().map((p) => ({ name: rel(p), src: readFileSync(p, "utf8") })
 /** Open to anyone on purpose, each for a reason. */
 const PUBLIC: Record<string, string> = {
   activity: "public marketplace activity on the home screen",
+  "app-version": "which app version is in the stores (the update prompt)",
   categories: "list of job categories",
   "price-guide": "typical prices for a category",
   providers: "public worker directory",

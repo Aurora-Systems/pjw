@@ -11,7 +11,7 @@ import { ConfirmDialog, ErrorNote, FilterPills, errText } from "./shared";
  * they allow it, pops up on their phone as a push. For longer news, use "Email users".
  */
 type Audience = "all" | "customers" | "providers" | "corporate";
-type Link = "none" | "post" | "jobs-feed" | "verify" | "wallet";
+type Link = "none" | "post" | "jobs-feed" | "verify" | "wallet" | "update";
 
 const AUDIENCE_LABEL: Record<Audience, string> = { all: "Everyone", customers: "Clients", providers: "Providers", corporate: "Businesses" };
 const LINK_LABEL: Record<Link, string> = {
@@ -20,6 +20,7 @@ const LINK_LABEL: Record<Link, string> = {
   "jobs-feed": "Jobs near me (workers)",
   verify: "Verify my ID (workers)",
   wallet: "Wallet",
+  update: "Update the app (opens the App Store / Google Play)",
 };
 
 export default function PushTab() {
