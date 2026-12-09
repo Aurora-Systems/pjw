@@ -1,5 +1,7 @@
 [build]
-  command = "npm run build"
+  # build-migrate: additive, idempotent schema steps first; if one fails the build stops and the
+  # previous deploy stays live (scripts/build-migrate.mjs).
+  command = "node scripts/build-migrate.mjs && npm run build"
   publish = ".next"
 
 [build.environment]
