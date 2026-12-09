@@ -35,8 +35,8 @@ export default function GetDonePanel({ stats }: { stats: HomeStats | null }) {
     : [];
 
   return (
-    <section aria-labelledby="getdone-title" className="px-3 sm:px-6 lg:px-8 pt-6 pb-4 bg-white">
-      <div className="relative max-w-[1240px] mx-auto overflow-hidden rounded-[28px] bg-[#0B1A55] px-5 pt-10 pb-10 sm:pt-12 text-center">
+    <section aria-labelledby="getdone-title" className="px-3 sm:px-6 lg:px-8 pt-5 pb-3 bg-white">
+      <div className="relative max-w-[920px] mx-auto overflow-hidden rounded-[24px] bg-[#0B1A55] px-5 pt-5 pb-5 sm:pt-6 text-center">
         {STARS.map(([l, t, s, d], i) => (
           <span key={i} className="pjg-sparkle hidden sm:block" style={{ left: `${l}%`, top: `${t}%`, animationDelay: `${d}s` }}>
             <Star s={s} />
@@ -44,7 +44,7 @@ export default function GetDonePanel({ stats }: { stats: HomeStats | null }) {
         ))}
 
         <h2 id="getdone-title" className="sr-only">Get any job done</h2>
-        <svg viewBox="0 0 1000 400" className="relative mx-auto w-full max-w-[820px]" aria-hidden="true">
+        <svg viewBox="0 0 1000 400" className="relative mx-auto w-full max-w-[300px] sm:max-w-[420px]" aria-hidden="true">
           <defs>
             <path id="pjg-arc1" d="M 70 290 Q 500 30 930 290" />
             <path id="pjg-arc2" d="M 270 385 Q 500 285 730 385" />
@@ -61,31 +61,31 @@ export default function GetDonePanel({ stats }: { stats: HomeStats | null }) {
           </text>
         </svg>
 
-        <div className="relative mx-auto -mt-4 w-full max-w-[560px]">
+        <div className="relative mx-auto -mt-2 w-full max-w-[240px] sm:max-w-[290px]">
           <DeskCrew />
         </div>
 
-        <p className="relative mt-4 text-lg sm:text-2xl font-semibold text-white">
+        <p className="relative mt-2 text-base sm:text-lg font-semibold text-white">
           Post any job. Pick the best person. Get it done.
         </p>
 
-        <div className="relative mt-6 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-5">
+        <div className="relative mt-4 flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-4">
           <Link
             href="/signup"
-            className="inline-flex items-center justify-center gap-3 min-h-14 w-full sm:w-auto rounded-full bg-pj-blue-600 px-8 text-lg font-semibold text-white shadow-[0_12px_28px_-12px_rgba(37,99,235,.9)] transition hover:bg-pj-blue-500"
+            className="inline-flex items-center justify-center gap-3 min-h-11 w-full sm:w-auto rounded-full bg-pj-blue-600 px-6 text-base font-semibold text-white shadow-[0_12px_28px_-12px_rgba(37,99,235,.9)] transition hover:bg-pj-blue-500"
           >
             Post your job for free
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
           </Link>
           <Link
             href="/jobs-in-zimbabwe"
-            className="inline-flex items-center justify-center min-h-14 w-full sm:w-auto rounded-full bg-[#EFF6FF] px-8 text-lg font-semibold text-pj-blue-700 transition hover:bg-white"
+            className="inline-flex items-center justify-center min-h-11 w-full sm:w-auto rounded-full bg-[#EFF6FF] px-6 text-base font-semibold text-pj-blue-700 transition hover:bg-white"
           >
             Earn money as a worker
           </Link>
         </div>
 
-        <ul className="relative mt-7 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-[15px] font-semibold text-white">
+        <ul className="relative mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[13px] font-semibold text-white">
           {trust.map((t) => (
             <li key={t.icon} className="inline-flex items-center gap-2">
               <TrustIcon kind={t.icon} />
@@ -107,7 +107,7 @@ export default function GetDonePanel({ stats }: { stats: HomeStats | null }) {
 }
 
 function TrustIcon({ kind }: { kind: string }) {
-  const p = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+  const p = { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
   switch (kind) {
     case "people":
       return <svg {...p}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5" /></svg>;
