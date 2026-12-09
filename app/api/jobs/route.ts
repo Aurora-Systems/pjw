@@ -24,8 +24,8 @@ const DISTANCE_SQL = (latParam: string, lngParam: string) => `
 
 export const runtime = "nodejs";
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 /** GET /api/jobs — the signed-in customer's posted jobs (with bid counts). */

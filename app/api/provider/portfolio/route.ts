@@ -7,8 +7,8 @@ import { isOurUploadUrl } from "@/lib/r2";
 
 export const runtime = "nodejs";
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 /** GET /api/provider/portfolio — the signed-in provider's portfolio images. */

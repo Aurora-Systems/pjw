@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
+import { rateLimit } from "@/lib/ratelimit";
 import { json, error, preflight, safe } from "@/lib/http";
 import { notify } from "@/lib/notify";
 import { sendEmail, bidAcceptedEmail } from "@/lib/email";
@@ -9,8 +10,8 @@ import { canTakeWork, chargeCommissionOrFree } from "@/lib/wallet";
 
 export const runtime = "nodejs";
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 /**
@@ -30,6 +31,7 @@ export const POST = safe(async (
 ) => {
   const auth = await getAuth(_req);
   if (!auth) return error("Unauthorized", 401);
+  await rateLimit(`bid-accept:${auth.sub}`, 20, 3600);
 
   const { id } = await params;
   const bidRows = await sql`

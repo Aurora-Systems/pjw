@@ -1,12 +1,13 @@
 import type { NextRequest } from "next/server";
 import { sql } from "@/lib/db";
 import { getAuth, signToken } from "@/lib/auth";
+import { rateLimit } from "@/lib/ratelimit";
 import { json, error, preflight, safe } from "@/lib/http";
 
 export const runtime = "nodejs";
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 /**
@@ -18,6 +19,7 @@ export function OPTIONS() {
 export const POST = safe(async (req: NextRequest) => {
   const auth = await getAuth(req);
   if (!auth) return error("Unauthorized", 401);
+  await rateLimit(`role-switch:${auth.sub}`, 20, 3600);
 
   const existing = await sql`SELECT id, role FROM users WHERE id = ${auth.sub}`;
   if (existing.length === 0) return error("User not found", 404);

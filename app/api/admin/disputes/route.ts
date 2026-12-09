@@ -8,8 +8,8 @@ import { notify } from "@/lib/notify";
 
 export const runtime = "nodejs";
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 /** GET /api/admin/disputes — open + recent disputes (with the parties for context). */

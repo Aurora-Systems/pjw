@@ -2,14 +2,15 @@ import type { NextRequest } from "next/server";
 import crypto from "crypto";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
+import { rateLimit } from "@/lib/ratelimit";
 import { json, error, preflight, publicBaseUrl, safe } from "@/lib/http";
 import { initiateTransaction, isPesepayConfigured } from "@/lib/pesepay";
 import { TOPUP_PACKAGES } from "@/lib/wallet";
 
 export const runtime = "nodejs";
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 /**
@@ -20,6 +21,7 @@ export function OPTIONS() {
 export const POST = safe(async (req: NextRequest) => {
   const auth = await getAuth(req);
   if (!auth) return error("Unauthorized", 401);
+  await rateLimit(`topup:${auth.sub}`, 10, 3600);
   // Gated on owning a provider profile, not the current role — a user in client mode still
   // needs to be able to top up the balance they will spend when they switch back.
   const profile = await sql`SELECT 1 FROM provider_profiles WHERE user_id = ${auth.sub}`;

@@ -1,19 +1,21 @@
 import type { NextRequest } from "next/server";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
+import { rateLimit } from "@/lib/ratelimit";
 import { json, error, preflight, safe } from "@/lib/http";
 import { BOOST_PLANS, chargeWallet } from "@/lib/wallet";
 
 export const runtime = "nodejs";
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 /** POST /api/provider/boost — purchase a visibility boost, charged from the wallet. */
 export const POST = safe(async (req: NextRequest) => {
   const auth = await getAuth(req);
   if (!auth) return error("Unauthorized", 401);
+  await rateLimit(`boost:${auth.sub}`, 10, 3600);
   if (auth.role !== "provider") return error("Providers only", 403);
 
   let body: { plan?: string };

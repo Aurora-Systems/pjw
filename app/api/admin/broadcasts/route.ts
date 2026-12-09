@@ -8,8 +8,8 @@ import { broadcastSchema, createBroadcast } from "@/lib/broadcast";
 
 export const runtime = "nodejs";
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 /** GET /api/admin/broadcasts — the 50 most recent mass emails, newest first. */

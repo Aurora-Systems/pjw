@@ -6,8 +6,8 @@ import { isReviewAccount } from "@/lib/review";
 
 export const runtime = "nodejs";
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 /** POST /api/auth/otp/request — send a passwordless email OTP via Neon Auth. */

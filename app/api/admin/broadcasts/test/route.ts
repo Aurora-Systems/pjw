@@ -9,8 +9,8 @@ import { broadcastSchema, buildEmail } from "@/lib/broadcast";
 
 export const runtime = "nodejs";
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 const testSchema = z.object({

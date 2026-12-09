@@ -9,8 +9,8 @@ import { notify } from "@/lib/notify";
 
 export const runtime = "nodejs";
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 /** GET /api/disputes — disputes the signed-in user raised or is involved in. */

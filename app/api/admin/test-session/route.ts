@@ -9,8 +9,8 @@ import { getSessionUser } from "@/lib/users";
 
 export const runtime = "nodejs";
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 const bodySchema = z.object({ as: z.enum(["customer", "provider"]) });

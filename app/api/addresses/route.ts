@@ -6,8 +6,8 @@ import { json, error, preflight, safe } from "@/lib/http";
 
 export const runtime = "nodejs";
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 /** GET /api/addresses — the user's saved addresses. */

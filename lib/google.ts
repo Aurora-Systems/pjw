@@ -4,6 +4,46 @@
  * map to a local user, and issue our own app JWT. No Neon Auth round-trip needed.
  */
 
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { siteUrl } from "@/lib/http";
+
+/* ---- signed OAuth state (login-CSRF protection) ----
+ * The state round-trips through Google. It is signed with the server secret and carries a random
+ * nonce that is also kept in a short-lived HttpOnly cookie, so a callback only completes in the
+ * same browser that started the sign-in, within 10 minutes, with values we issued.
+ */
+export const OAUTH_NONCE_COOKIE = "pj_oauth_nonce";
+const STATE_TTL_MS = 10 * 60 * 1000;
+const stateKey = () => `oauth-state:${process.env.JWT_SECRET ?? ""}`;
+
+export type OAuthState = { role: string; platform: "web" | "mobile"; t: number; n: string };
+
+export function newOAuthState(role: string, platform: "web" | "mobile"): { state: string; nonce: string } {
+  const nonce = randomBytes(16).toString("base64url");
+  const body = Buffer.from(JSON.stringify({ role, platform, t: Date.now(), n: nonce })).toString("base64url");
+  const sig = createHmac("sha256", stateKey()).update(body).digest("base64url");
+  return { state: `${body}.${sig}`, nonce };
+}
+
+/** The state's contents if it is genuine, fresh and belongs to this browser; otherwise null. */
+export function readOAuthState(state: string | null, cookieNonce: string | null | undefined): OAuthState | null {
+  if (!state || !cookieNonce || !process.env.JWT_SECRET) return null;
+  const [body, sig] = state.split(".");
+  if (!body || !sig) return null;
+  const want = createHmac("sha256", stateKey()).update(body).digest("base64url");
+  const a = Buffer.from(sig), b = Buffer.from(want);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  try {
+    const st = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as OAuthState;
+    if (typeof st.t !== "number" || Date.now() - st.t > STATE_TTL_MS || st.t > Date.now() + 60_000) return null;
+    const n1 = Buffer.from(String(st.n)), n2 = Buffer.from(String(cookieNonce));
+    if (n1.length !== n2.length || !timingSafeEqual(n1, n2)) return null;
+    return st;
+  } catch {
+    return null;
+  }
+}
+
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 
@@ -12,7 +52,7 @@ export function isGoogleConfigured(): boolean {
 }
 
 function redirectUri(): string {
-  const base = process.env.APP_PUBLIC_URL || "http://localhost:3000";
+  const base = siteUrl();
   return `${base}/api/auth/google/callback`;
 }
 

@@ -1,6 +1,8 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
+import { overIpLimit } from "@/lib/http";
+import { securityEvent } from "@/lib/observability";
 import { getDecision, mapDiditStatus, verifyWebhookSignature } from "@/lib/didit";
 
 export const runtime = "nodejs";
@@ -11,11 +13,13 @@ export const runtime = "nodejs";
  * (authoritative) and update the user's verification status.
  */
 export async function POST(req: NextRequest) {
+  if (overIpLimit(req, "kyc-hook", 120)) return new NextResponse("Too many requests", { status: 429 });
   const raw = await req.text();
   const signature = req.headers.get("x-signature-v2") || req.headers.get("x-signature");
   // The webhook is unauthenticated, so the signature is the ONLY proof it's from Didit.
   // Reject anything that doesn't verify — never trust the body otherwise.
   if (!verifyWebhookSignature(raw, signature)) {
+    securityEvent("webhook.bad_signature", { hook: "didit" });
     return new NextResponse("invalid signature", { status: 401 });
   }
 

@@ -105,12 +105,19 @@ export async function chargeCommissionOrFree(
   if (left > 0) {
     const total = await freeWinsTotal(providerId);
     const used = total - left + 1;
-    await sql`
-      INSERT INTO wallet_transactions (provider_id, type, amount, balance_after, booking_id, description)
-      SELECT ${providerId}, 'commission', 0, pp.balance, ${bookingId}, ${`Free job ${used} of ${total}, no fee — ${label}`}
-      FROM provider_profiles pp WHERE pp.user_id = ${providerId}
-      ON CONFLICT (booking_id, type) WHERE booking_id IS NOT NULL DO NOTHING
-    `;
+    try {
+      await sql`
+        INSERT INTO wallet_transactions (provider_id, type, amount, balance_after, booking_id, description)
+        SELECT ${providerId}, 'commission', 0, pp.balance, ${bookingId}, ${`Free job ${used} of ${total}, no fee — ${label}`}
+        FROM provider_profiles pp WHERE pp.user_id = ${providerId}
+        ON CONFLICT (booking_id, type) WHERE booking_id IS NOT NULL DO NOTHING
+      `;
+    } catch (e) {
+      // Databases with the wallet_tx_amount_nonzero rule refuse a $0 ledger line. The free job
+      // is counted from bookings, not from this line, so skip the line rather than failing the
+      // whole hire (which used to roll the booking back for every provider with free jobs left).
+      if ((e as { code?: string })?.code !== "23514") throw e;
+    }
     return { free: true, balance: await getBalance(providerId) };
   }
   return { free: false, balance: await deductCommission(providerId, bookingId, jobTotal, `Commission — ${label}`) };
@@ -163,17 +170,17 @@ export async function deductCommission(
 
   // No booking id (shouldn't normally happen): non-idempotent fallback.
   const rows = await sql`
-    UPDATE provider_profiles SET balance = balance - ${commission}
-    WHERE user_id = ${providerId}
-    RETURNING balance
+    WITH upd AS (
+      UPDATE provider_profiles SET balance = balance - ${commission}
+      WHERE user_id = ${providerId}
+      RETURNING balance
+    )
+    INSERT INTO wallet_transactions (provider_id, type, amount, balance_after, booking_id, description)
+    SELECT ${providerId}, 'commission', ${-commission}, upd.balance, ${bookingId}, ${description} FROM upd
+    RETURNING balance_after
   `;
   if (rows.length === 0) throw new Error(`Cannot charge commission: no provider profile for ${providerId}`);
-  const balanceAfter = Number(rows[0].balance);
-  await sql`
-    INSERT INTO wallet_transactions (provider_id, type, amount, balance_after, booking_id, description)
-    VALUES (${providerId}, 'commission', ${-commission}, ${balanceAfter}, ${bookingId}, ${description})
-  `;
-  return balanceAfter;
+  return Number(rows[0].balance_after);
 }
 
 /**
@@ -189,18 +196,20 @@ export async function chargeWallet(
 ): Promise<{ ok: boolean; balance: number }> {
   const amt = round2(amount);
   if (!(amt > 0)) return { ok: true, balance: await getBalance(providerId) };
+  // One statement: the balance only drops if the ledger line is written with it, and two
+  // purchases at once can't both pass the balance check (the row update is atomic).
   const rows = await sql`
-    UPDATE provider_profiles SET balance = balance - ${amt}
-    WHERE user_id = ${providerId} AND balance >= ${amt}
-    RETURNING balance
+    WITH upd AS (
+      UPDATE provider_profiles SET balance = balance - ${amt}
+      WHERE user_id = ${providerId} AND balance >= ${amt}
+      RETURNING balance
+    )
+    INSERT INTO wallet_transactions (provider_id, type, amount, balance_after, description)
+    SELECT ${providerId}, ${type}, ${-amt}, upd.balance, ${description} FROM upd
+    RETURNING balance_after
   `;
   if (rows.length === 0) return { ok: false, balance: await getBalance(providerId) };
-  const balanceAfter = Number(rows[0].balance);
-  await sql`
-    INSERT INTO wallet_transactions (provider_id, type, amount, balance_after, description)
-    VALUES (${providerId}, ${type}, ${-amt}, ${balanceAfter}, ${description})
-  `;
-  return { ok: true, balance: balanceAfter };
+  return { ok: true, balance: Number(rows[0].balance_after) };
 }
 
 /**
@@ -218,7 +227,7 @@ export async function refundCommission(
       INSERT INTO wallet_transactions (provider_id, type, amount, balance_after, booking_id, description)
       SELECT ${providerId}, 'commission_refund', -wt.amount, 0, ${bookingId}, ${description}
       FROM wallet_transactions wt
-      WHERE wt.booking_id = ${bookingId} AND wt.type = 'commission'
+      WHERE wt.booking_id = ${bookingId} AND wt.type = 'commission' AND wt.amount <> 0
       ON CONFLICT (booking_id, type) WHERE booking_id IS NOT NULL DO NOTHING
       RETURNING id, amount
     )

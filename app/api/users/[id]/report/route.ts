@@ -8,8 +8,8 @@ import { parseBody } from "@/lib/validate";
 
 export const runtime = "nodejs";
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 const reportSchema = z.object({

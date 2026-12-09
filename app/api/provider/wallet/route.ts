@@ -6,8 +6,8 @@ import { TOPUP_PACKAGES, COMMISSION_RATE, freeWinsTotal, workEligibility } from 
 
 export const runtime = "nodejs";
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 /**

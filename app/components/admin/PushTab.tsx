@@ -101,7 +101,7 @@ export default function PushTab() {
         <div className="rounded-[28px] bg-pj-slate-900 p-5">
           <div className="rounded-2xl bg-white/95 p-3.5 shadow-lg flex gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/pocket_jobs_logo.png" alt="" className="h-9 w-9 rounded-lg flex-none" />
+            <img src="/pocket_jobs_logo_256.webp" alt="" className="h-9 w-9 rounded-lg flex-none" />
             <div className="min-w-0">
               <p className="text-[13px] font-semibold text-pj-slate-900 truncate">{title || "Your title"}</p>
               <p className="text-[13px] text-pj-slate-600 line-clamp-3">{body || "Your message"}</p>

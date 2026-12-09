@@ -8,8 +8,8 @@ import { pushAudienceCounts, pushBroadcastSchema, sendPushBroadcast } from "@/li
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 /** GET /api/admin/push — how many people each audience reaches, and how many allow push. */

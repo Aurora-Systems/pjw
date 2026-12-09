@@ -9,7 +9,9 @@ import { useEffect, useRef, useState } from "react";
  *
  * It IS the hero background: the first clip starts loading straight away and plays as soon as it
  * can. Kind to data: only the playing clip and its neighbours have a source, phones get the 540p
- * files, and Data Saver or reduced motion shows a still frame of the first clip instead.
+ * files, and Data Saver or reduced motion shows a still frame of the first clip instead. The next
+ * clip only starts downloading once the current one can play, and the previous one is only kept
+ * after the reel has moved on, so on first load the opening clip has the connection to itself.
  */
 const V = "https://videos.pexels.com/video-files";
 const CLIPS: { hd: string; sd: string }[] = [
@@ -30,6 +32,7 @@ export default function HeroReel() {
   const [small, setSmall] = useState(false);
   const [i, setI] = useState(0);
   const [ready, setReady] = useState<Record<number, boolean>>({});
+  const [moved, setMoved] = useState(false); // has the reel advanced at least once?
   const refs = useRef<(HTMLVideoElement | null)[]>([]);
 
   useEffect(() => {
@@ -49,7 +52,10 @@ export default function HeroReel() {
     if (!v) return;
     v.currentTime = 0;
     v.play().catch(() => {});
-    const next = () => setI((n) => (n + 1) % CLIPS.length);
+    const next = () => {
+      setMoved(true);
+      setI((n) => (n + 1) % CLIPS.length);
+    };
     const t = setTimeout(next, SHOT_SECONDS * 1000);
     v.addEventListener("ended", next);
     return () => {
@@ -78,7 +84,7 @@ export default function HeroReel() {
   return (
     <div className="absolute inset-0" aria-hidden="true">
       {CLIPS.map((c, n) => {
-        const live = n === i || n === nextI || n === prevI;
+        const live = n === i || (n === nextI && ready[i]) || (n === prevI && moved);
         return (
           <video
             key={c.hd}

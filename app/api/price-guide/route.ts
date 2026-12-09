@@ -4,8 +4,8 @@ import { json, error, preflight, safe } from "@/lib/http";
 
 export const runtime = "nodejs";
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 /** Below this many hires in a trade, a "typical price" would be noise, so none is shown. */

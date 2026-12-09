@@ -6,8 +6,8 @@ import { maskContactInfo } from "@/lib/moderation";
 
 export const runtime = "nodejs";
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 /** GET /api/notifications — the signed-in user's notifications. */

@@ -1,19 +1,21 @@
 import type { NextRequest } from "next/server";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
+import { rateLimit } from "@/lib/ratelimit";
 import { json, error, preflight, safe } from "@/lib/http";
 import { isOurUploadUrl } from "@/lib/r2";
 
 export const runtime = "nodejs";
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 /** PATCH /api/account — update the signed-in user's name / avatar / city. */
 export const PATCH = safe(async (req: NextRequest) => {
   const auth = await getAuth(req);
   if (!auth) return error("Unauthorized", 401);
+  await rateLimit(`account-update:${auth.sub}`, 30, 3600);
 
   let body: { full_name?: string; avatar_url?: string; city?: string; payout_number?: string };
   try {
@@ -53,6 +55,7 @@ export const PATCH = safe(async (req: NextRequest) => {
 export const DELETE = safe(async (req: NextRequest) => {
   const auth = await getAuth(req);
   if (!auth) return error("Unauthorized", 401);
+  await rateLimit(`account-delete:${auth.sub}`, 3, 3600);
   const uid = auth.sub;
 
   // 1. Remove the user's public listings / live presence.

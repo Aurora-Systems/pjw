@@ -8,8 +8,8 @@ import { sameWorld } from "@/lib/testAccounts";
 
 export const runtime = "nodejs";
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 /** GET /api/conversations — the user's conversations with last message + counterparty. */

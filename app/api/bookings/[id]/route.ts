@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
+import { rateLimit } from "@/lib/ratelimit";
 import { json, error, preflight, safe } from "@/lib/http";
 import { refundCommission } from "@/lib/wallet";
 import { notify } from "@/lib/notify";
@@ -16,8 +17,8 @@ const STATUS_LABEL: Record<string, string> = {
 
 export const runtime = "nodejs";
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 // Forward progression (provider-driven); "cancelled" is handled separately.
@@ -82,6 +83,7 @@ export const PATCH = safe(async (
 ) => {
   const auth = await getAuth(req);
   if (!auth) return error("Unauthorized", 401);
+  await rateLimit(`booking-update:${auth.sub}`, 60, 3600);
 
   const { id } = await params;
   let body: { status?: string; cancel_reason?: string; no_show?: boolean };

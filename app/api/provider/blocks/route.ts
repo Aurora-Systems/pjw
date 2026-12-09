@@ -1,12 +1,13 @@
 import type { NextRequest } from "next/server";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
+import { rateLimit } from "@/lib/ratelimit";
 import { json, error, preflight, safe } from "@/lib/http";
 
 export const runtime = "nodejs";
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 /** GET /api/provider/blocks — the provider's unavailability blocks (optionally within ?from&to). */
@@ -30,6 +31,7 @@ export const GET = safe(async (req: NextRequest) => {
 export const POST = safe(async (req: NextRequest) => {
   const auth = await getAuth(req);
   if (!auth) return error("Unauthorized", 401);
+  await rateLimit(`blocks:${auth.sub}`, 60, 3600);
   if (auth.role !== "provider") return error("Providers only", 403);
   let body: { start_at?: string; end_at?: string; reason?: string };
   try {

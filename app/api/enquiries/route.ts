@@ -9,8 +9,8 @@ import { rateLimit, clientIp } from "@/lib/ratelimit";
 export const runtime = "nodejs";
 
 /** Preflight — the Ionic app posts here cross-origin, and so does the marketing site. */
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 /**

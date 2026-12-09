@@ -44,6 +44,7 @@ const PUBLIC: Record<string, string> = {
   "cron/engagement": "CRON_SECRET",
   "cron/reconcile-payments": "CRON_SECRET",
   "cron/rescue-jobs": "CRON_SECRET",
+  "csp-report": "browsers send CSP violation reports without signing in; capped per address, stores nothing",
 };
 
 const checksCaller = (src: string) => /\b(getAuth|requireAuth|requireRole)\(/.test(src);
@@ -58,7 +59,13 @@ const MUST_LIMIT = [
   "reviews/[id]/flag", "reviews/[id]/respond", "disputes", "users/[id]/report", "users/[id]/block",
   "workforce", "bookings", "addresses", "provider/portfolio", "provider/services", "favorites",
   "sos", "enquiries", "auth/otp/request", "auth/otp/verify", "account/export", "account/data-request",
+  // Money, sign-in power and account changes (security hardening, Dec 2026).
+  "provider/topup", "provider/boost", "bids/[id]/accept", "bookings/[id]", "bookings/[id]/payment",
+  "account", "account/become-provider", "account/become-customer", "verification/start",
 ];
+
+/** Routes outside safe() (webhooks, OAuth redirects, health) must carry their own per-address cap. */
+const MUST_IP_LIMIT = ["payments/webhook", "verification/webhook", "auth/google/start", "auth/google/callback", "health", "csp-report"];
 
 describe("API security guard rails", () => {
   it("finds the routes", () => {
@@ -99,6 +106,17 @@ describe("API security guard rails", () => {
   it("routes where people create things are rate limited", () => {
     const byName = new Map(all.map((r) => [r.name, r.src]));
     const bad = MUST_LIMIT.filter((n) => !byName.get(n)?.includes("rateLimit("));
+    expect(bad).toEqual([]);
+  });
+
+  it("routes outside safe() have their own per-address limit", () => {
+    const byName = new Map(all.map((r) => [r.name, r.src]));
+    const bad = MUST_IP_LIMIT.filter((n) => !byName.get(n)?.includes("overIpLimit("));
+    expect(bad).toEqual([]);
+  });
+
+  it("every route either goes through safe() or has its own per-address limit", () => {
+    const bad = all.filter((r) => !r.src.includes("safe(") && !r.src.includes("overIpLimit(")).map((r) => r.name);
     expect(bad).toEqual([]);
   });
 

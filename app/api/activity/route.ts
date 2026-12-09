@@ -5,8 +5,8 @@ import { publicArea } from "@/lib/publicJob";
 
 export const runtime = "nodejs";
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 /**

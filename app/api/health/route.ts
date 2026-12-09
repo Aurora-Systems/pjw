@@ -1,5 +1,5 @@
 import { sql } from "@/lib/db";
-import { json, error } from "@/lib/http";
+import { json, error, overIpLimit } from "@/lib/http";
 import { isPushConfigured } from "@/lib/push";
 import { isEmailConfigured } from "@/lib/email";
 
@@ -7,7 +7,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /** GET /api/health — unauthenticated liveness/readiness probe (DB round-trip). */
-export async function GET() {
+export async function GET(req: Request) {
+  if (overIpLimit(req, "health", 60)) return error("Too many requests", 429);
   try {
     await sql`SELECT 1`;
     return json({

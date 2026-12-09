@@ -1,7 +1,8 @@
 import type { NextRequest } from "next/server";
+import { siteUrl, overIpLimit } from "@/lib/http";
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
-import { exchangeCode } from "@/lib/google";
+import { exchangeCode, readOAuthState, OAUTH_NONCE_COOKIE } from "@/lib/google";
 import { resolveLocalUser } from "@/lib/users";
 import { signToken, type UserRole } from "@/lib/auth";
 
@@ -14,7 +15,8 @@ export const runtime = "nodejs";
  *  - mobile: redirect to the app's deep link with the token
  */
 export async function GET(req: NextRequest) {
-  const base = process.env.APP_PUBLIC_URL || "http://localhost:3000";
+  if (overIpLimit(req, "google", 20)) return new NextResponse("Too many requests", { status: 429 });
+  const base = siteUrl();
   // Disabled unless ENABLE_GOOGLE_AUTH=true — prevents OAuth from minting accounts that bypass OTP.
   if (process.env.ENABLE_GOOGLE_AUTH !== "true") {
     return NextResponse.redirect(`${base}/login?error=google_disabled`);
@@ -24,15 +26,11 @@ export async function GET(req: NextRequest) {
   const code = p.get("code");
   const error = p.get("error");
 
-  let platform = "web";
-  let role: UserRole = "customer";
-  try {
-    const state = JSON.parse(Buffer.from(p.get("state") || "", "base64url").toString("utf8"));
-    if (state.platform === "mobile") platform = "mobile";
-    if (["customer", "provider", "corporate"].includes(state.role)) role = state.role;
-  } catch {
-    /* ignore bad state */
-  }
+  // Only a state we signed, issued to this same browser in the last 10 minutes, is accepted
+  // (stops "login CSRF": someone finishing their own Google sign-in inside your browser).
+  const state = readOAuthState(p.get("state"), req.cookies.get(OAUTH_NONCE_COOKIE)?.value);
+  const platform = state?.platform === "mobile" ? "mobile" : "web";
+  const role: UserRole = state && ["customer", "provider", "corporate"].includes(state.role) ? (state.role as UserRole) : "customer";
 
   const fail = (msg: string) =>
     platform === "mobile"
@@ -40,6 +38,11 @@ export async function GET(req: NextRequest) {
       : NextResponse.redirect(`${base}/login?error=${encodeURIComponent(msg)}`);
 
   if (error || !code) return fail(error || "google_cancelled");
+  if (!state) {
+    const { securityEvent } = await import("@/lib/observability");
+    securityEvent("auth.oauth_state_rejected", {});
+    return fail("google_state_invalid");
+  }
 
   try {
     const id = await exchangeCode(code);
@@ -56,6 +59,8 @@ export async function GET(req: NextRequest) {
       ? NextResponse.redirect(`${scheme}://google-auth?token=${encodeURIComponent(token)}`)
       : NextResponse.redirect(`${base}/auth/complete#token=${encodeURIComponent(token)}`);
   } catch (e) {
-    return fail(e instanceof Error ? e.message : "google_failed");
+    const { captureError } = await import("@/lib/observability");
+    captureError(e, { scope: "google_oauth" });
+    return fail("google_failed");
   }
 }

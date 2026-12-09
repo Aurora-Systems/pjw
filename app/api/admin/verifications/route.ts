@@ -1,6 +1,8 @@
 import type { NextRequest } from "next/server";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
+import { rateLimit } from "@/lib/ratelimit";
+import { securityEvent } from "@/lib/observability";
 import { logAdminAction } from "@/lib/admin-audit";
 import { json, error, preflight, safe } from "@/lib/http";
 import { notify } from "@/lib/notify";
@@ -8,15 +10,18 @@ import { assessSignup } from "@/lib/risk";
 
 export const runtime = "nodejs";
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 /** GET /api/admin/verifications — providers awaiting ID/verification review. */
 export const GET = safe(async (req: NextRequest) => {
   const auth = await getAuth(req);
   if (!auth) return error("Unauthorized", 401);
-  if (auth.role !== "admin") return error("Admins only", 403);
+  if (auth.role !== "admin") {
+    securityEvent("auth.admin_denied", { user: auth.sub, role: auth.role, method: req.method, path: "/api/admin/verifications" });
+    return error("Admins only", 403);
+  }
 
   const queue = await sql`
     SELECT u.id, u.full_name, u.email, u.id_verified, pp.primary_category, pp.license_verified
@@ -39,7 +44,11 @@ export const GET = safe(async (req: NextRequest) => {
 export const PATCH = safe(async (req: NextRequest) => {
   const auth = await getAuth(req);
   if (!auth) return error("Unauthorized", 401);
-  if (auth.role !== "admin") return error("Admins only", 403);
+  if (auth.role !== "admin") {
+    securityEvent("auth.admin_denied", { user: auth.sub, role: auth.role, method: req.method, path: "/api/admin/verifications" });
+    return error("Admins only", 403);
+  }
+  await rateLimit(`admin-write:${auth.sub}`, 300, 3600);
 
   let body: { user_id?: string; action?: "approve" | "reject" };
   try {

@@ -7,8 +7,8 @@ import { rateLimit } from "@/lib/ratelimit";
 
 export const runtime = "nodejs";
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 /**
@@ -26,8 +26,7 @@ export const GET = safe(async (req: NextRequest) => {
     headers: {
       "Content-Type": "application/json",
       "Content-Disposition": `attachment; filename="pocketjobs-my-data.json"`,
-      "Access-Control-Allow-Origin": process.env.CORS_ALLOW_ORIGIN || "*",
-      "Cache-Control": "no-store",
+            "Cache-Control": "no-store",
     },
   });
 });

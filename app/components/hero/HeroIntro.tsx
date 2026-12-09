@@ -19,7 +19,7 @@ export default function HeroIntro({ children }: { children: ReactNode }) {
         {(["pjh-top", "pjh-bot"] as const).map((half) => (
           <div key={half} className={half}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/pocket_jobs_logo.png" alt="" />
+            <img src="/pocket_jobs_logo_256.webp" alt="" width={256} height={256} />
             <span className="pjh-a">Pocket</span>
             <span className="pjh-b">Jobs</span>
           </div>

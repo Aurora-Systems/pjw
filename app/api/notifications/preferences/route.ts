@@ -8,8 +8,8 @@ import { NOTIFICATION_TYPES } from "@/lib/notify";
 
 export const runtime = "nodejs";
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 /** GET /api/notifications/preferences — current prefs (defaults if none saved). */

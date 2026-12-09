@@ -5,8 +5,8 @@ import { json, preflight, safe } from "@/lib/http";
 
 export const runtime = "nodejs";
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 const STATUSES = ["open", "answered", "closed"] as const;

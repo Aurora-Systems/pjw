@@ -2,6 +2,8 @@ import { SignJWT, jwtVerify } from "jose";
 import type { NextRequest } from "next/server";
 import { sql } from "@/lib/db";
 import { HttpError } from "@/lib/http";
+import { rateLimit } from "@/lib/ratelimit";
+import { securityEvent } from "@/lib/observability";
 
 const rawSecret = process.env.JWT_SECRET;
 if (!rawSecret) {
@@ -99,7 +101,17 @@ export async function requireAuth(req: NextRequest): Promise<AuthPayload> {
 /** Require an authenticated user with one of the given roles, else throw 401/403. */
 export async function requireRole(req: NextRequest, ...roles: UserRole[]): Promise<AuthPayload> {
   const auth = await requireAuth(req);
-  if (!roles.includes(auth.role)) throw new HttpError("Forbidden", 403);
+  if (!roles.includes(auth.role)) {
+    if (roles.includes("admin")) {
+      securityEvent("auth.admin_denied", { user: auth.sub, role: auth.role, method: req.method, path: new URL(req.url).pathname });
+    }
+    throw new HttpError("Forbidden", 403);
+  }
+  // Admin changes get their own shared limit (fails closed if it cannot be checked): generous
+  // for a person working through a queue, but stops a stolen admin session being scripted.
+  if (auth.role === "admin" && req.method !== "GET" && req.method !== "HEAD") {
+    await rateLimit(`admin-write:${auth.sub}`, 300, 3600);
+  }
   return auth;
 }
 

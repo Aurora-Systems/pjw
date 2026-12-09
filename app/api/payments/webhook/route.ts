@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { checkPayment, mapStatus, confirmedUsdAmount } from "@/lib/pesepay";
 import { creditTopup } from "@/lib/wallet";
+import { overIpLimit } from "@/lib/http";
+import { securityEvent } from "@/lib/observability";
 
 export const runtime = "nodejs";
 
@@ -32,7 +34,7 @@ async function reconcile(reference: string | null) {
       await creditTopup(payment.user_id, paid, reference); // idempotent by reference
     } else {
       await sql`UPDATE payments SET status = 'review' WHERE id = ${payment.id}`;
-      console.error(`Topup amount mismatch ref=${reference}: confirmed=${paid} expected=${payment.amount}`);
+      securityEvent("payment.amount_mismatch", { reference, confirmed: paid, expected: Number(payment.amount) });
     }
   } else if (payment.booking_id && status === "paid") {
     await sql`UPDATE bookings SET payment_status = 'paid', paid_at = now() WHERE id = ${payment.booking_id}`;
@@ -49,6 +51,8 @@ function extractReference(body: unknown, req: NextRequest): string | null {
 }
 
 export async function POST(req: NextRequest) {
+  // Each call costs a round trip to Pesepay; a flood from one address is not Pesepay.
+  if (overIpLimit(req, "pay-hook", 120)) return new NextResponse("Too many requests", { status: 429 });
   let body: unknown = null;
   try {
     body = await req.json();
@@ -64,6 +68,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
+  if (overIpLimit(req, "pay-hook", 120)) return new NextResponse("Too many requests", { status: 429 });
   try {
     await reconcile(extractReference(null, req));
   } catch {

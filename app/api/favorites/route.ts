@@ -8,8 +8,8 @@ import { parseBody } from "@/lib/validate";
 
 export const runtime = "nodejs";
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(req: Request) {
+  return preflight(req);
 }
 
 /** GET /api/favorites — the user's saved providers (with profile summary for rebooking). */

@@ -231,7 +231,7 @@ export default function Home({
                 <div className="absolute -left-10 sm:-left-20 bottom-5 z-10 w-64 rounded-2xl bg-white/95 backdrop-blur shadow-2xl px-4 py-3 animate-float">
                   <div className="flex items-center gap-2 text-[11px] text-pj-slate-500">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src="/pocket_jobs_logo.png" alt="" className="w-4 h-4 rounded" />
+                    <img src="/pocket_jobs_logo_256.webp" alt="" className="w-4 h-4 rounded" loading="lazy" />
                     <span className="font-semibold text-pj-slate-700">PocketJobs</span>
                     <span className="ml-auto">now</span>
                   </div>
