@@ -51,11 +51,12 @@ const csp = [
 ].join("; ");
 
 /**
- * Safe roll-out: with CSP_REPORT_ONLY=true the browser only REPORTS what the policy would block
+ * Safe roll-out: in report-only mode the browser only REPORTS what the policy would block
  * (to /api/csp-report, logged as "csp.violation") and blocks nothing, except framing, which stays
- * enforced. Once the logs show no real violations, remove the variable to enforce the policy.
+ * enforced. This is the default; once the logs show no real violations, set CSP_ENFORCE=true.
  */
-const reportOnly = process.env.CSP_REPORT_ONLY === "true";
+// Report-only unless CSP_ENFORCE=true (CSP_REPORT_ONLY=true always forces report-only).
+const reportOnly = process.env.CSP_REPORT_ONLY === "true" || process.env.CSP_ENFORCE !== "true";
 const cspHeaders = (policy: string, ancestors: string) =>
   reportOnly
     ? [
