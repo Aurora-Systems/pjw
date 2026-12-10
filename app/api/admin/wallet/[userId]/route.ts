@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { sql } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
+import { requireStepUp } from "@/lib/adminMfa";
 import { json, error, preflight, safe } from "@/lib/http";
 import { parseBody } from "@/lib/validate";
 import { getBalance, refundCommission } from "@/lib/wallet";
@@ -108,6 +109,8 @@ export const POST = safe(async (
 
   const owner = await requireWalletOwner(userId);
   if (!owner.ok) return owner.res;
+  // Moving money needs a fresh authenticator code, not just a signed-in admin session.
+  await requireStepUp(req, admin);
 
   if (body.action === "refund_commission") {
     if (!body.booking_id) return error("booking_id is required to refund a commission.");

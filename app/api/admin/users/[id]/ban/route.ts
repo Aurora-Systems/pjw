@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { requireRole, banUser } from "@/lib/auth";
+import { requireStepUp } from "@/lib/adminMfa";
 import { json, error, preflight, safe } from "@/lib/http";
 import { logAdminAction } from "@/lib/admin-audit";
 
@@ -28,6 +29,7 @@ export const POST = safe(async (req: NextRequest, { params }: { params: Promise<
     return error("Invalid JSON body");
   }
   const ban = body.ban !== false; // default to banning
+  await requireStepUp(req, admin);
   await banUser(id, ban);
 
   // Logged after the fact: revoking someone's access is exactly the kind of action that has

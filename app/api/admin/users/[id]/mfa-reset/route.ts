@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { requireRole } from "@/lib/auth";
-import { resetFor } from "@/lib/adminMfa";
-import { json, preflight, safe } from "@/lib/http";
+import { requireStepUp, resetFor } from "@/lib/adminMfa";
+import { HttpError, json, preflight, safe } from "@/lib/http";
 
 export const runtime = "nodejs";
 
@@ -24,6 +24,8 @@ export const POST = safe(async (req: NextRequest, { params }: { params: Promise<
   } catch {
     /* reason is optional */
   }
+  if (id === admin.sub) throw new HttpError("Ask another admin to reset your own authenticator.", 400);
+  await requireStepUp(req, admin);
   await resetFor(admin, id, typeof body.reason === "string" ? body.reason.trim().slice(0, 500) || null : null);
   return json({ ok: true });
 });

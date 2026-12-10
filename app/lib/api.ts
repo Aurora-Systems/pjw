@@ -139,11 +139,12 @@ export class ApiError extends Error {
 
 async function request<T>(
   path: string,
-  opts: { method?: string; body?: unknown; auth?: boolean; retried?: boolean } = {}
+  opts: { method?: string; body?: unknown; auth?: boolean; retried?: boolean; adminCode?: string } = {}
 ): Promise<T> {
   const { method = "GET", body, auth = false } = opts;
   // This website supports sessions that renew themselves (short tokens + refresh).
   const headers: Record<string, string> = { "X-PJ-Session": "refresh" };
+  if (opts.adminCode) headers["X-Admin-Code"] = opts.adminCode;
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (auth) {
     const token = getToken();
@@ -159,6 +160,11 @@ async function request<T>(
   // Sign-in token ran out: renew the session once and repeat the request.
   if (res.status === 401 && auth && !opts.retried && getRefreshToken() && (await renewSession())) {
     return request<T>(path, { ...opts, retried: true });
+  }
+  // Sensitive admin change (money, roles, bans): the server wants a fresh authenticator code.
+  if (res.status === 403 && data?.code === "admin_code_required" && !opts.adminCode && typeof window !== "undefined") {
+    const code = window.prompt(`${data.error}\n\nCode from your authenticator app (or a recovery code):`)?.trim();
+    if (code) return request<T>(path, { ...opts, adminCode: code });
   }
   if (!res.ok) throw new ApiError(data?.error || `Request failed (${res.status})`, res.status, data?.code);
   return data as T;

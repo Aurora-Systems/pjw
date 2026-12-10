@@ -3,6 +3,7 @@ import { sql } from "@/lib/db";
 import { HttpError } from "@/lib/http";
 import { securityEvent } from "@/lib/observability";
 import { logAdminAction } from "@/lib/admin-audit";
+import { rateLimit } from "@/lib/ratelimit";
 import {
   newSecret,
   sealSecret,
@@ -141,4 +142,22 @@ export async function mfaStatus(auth: AuthPayload) {
     verified: !!auth.mfa,
     pending: !!auth.mfaPending,
   };
+}
+
+export const STEP_UP_MESSAGE = "Enter a fresh code from your authenticator app to confirm this change.";
+
+/**
+ * Step-up check for the most sensitive admin actions (moving money, changing roles, banning,
+ * resetting another admin's authenticator): a stolen or left-open admin session isn't enough,
+ * the request must carry a fresh code (header `X-Admin-Code`). Admins who haven't set up an
+ * authenticator yet skip it (they are nagged to, and ADMIN_MFA_REQUIRED=true blocks them).
+ * Same guessing limits as the sign-in code check.
+ */
+export async function requireStepUp(req: Request, auth: AuthPayload): Promise<void> {
+  if (auth.role !== "admin" || !auth.mfaEnrolled) return;
+  const code = (req.headers.get("x-admin-code") || "").trim();
+  if (!code) throw new HttpError(STEP_UP_MESSAGE, 403, "admin_code_required");
+  await rateLimit(`auth-mfa:${auth.sub}`, 10, 600);
+  await rateLimit(`auth-mfa-day:${auth.sub}`, 30, 86400);
+  await checkCode(auth, code);
 }

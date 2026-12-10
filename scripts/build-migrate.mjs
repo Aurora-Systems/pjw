@@ -44,6 +44,42 @@ const steps = [
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_enabled_at TIMESTAMPTZ`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_last_step BIGINT`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_recovery TEXT[]`,
+  // scripts/migrate-admin-wallet-types.mjs: the admin console's manual credit / top-up reversal
+  // write ledger types the original rule didn't list, so those buttons failed. Widening the
+  // list is additive (no existing row can break it); skipped when already done.
+  `DO $$ BEGIN
+     IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'wallet_tx_type_check'
+                AND pg_get_constraintdef(oid) NOT LIKE '%admin_credit%') THEN
+       ALTER TABLE wallet_transactions
+         DROP CONSTRAINT wallet_tx_type_check,
+         ADD CONSTRAINT wallet_tx_type_check CHECK (type = ANY (ARRAY[
+           'topup', 'commission', 'commission_refund', 'boost', 'admin_credit', 'topup_reversal']));
+     END IF;
+   END $$`,
+  // Tamper resistance: the admin audit log and the wallet ledger are append-only. Rows can be
+  // added, never edited or deleted (the one exception: the running balance_after stamped onto a
+  // ledger row right after it's written, see lib/wallet.ts). Stops a bug, a stolen admin session
+  // or an injection from rewriting history. Changes no existing data.
+  `CREATE OR REPLACE FUNCTION pj_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
+   BEGIN
+     IF TG_OP = 'UPDATE' AND TG_TABLE_NAME = 'wallet_transactions'
+        AND (to_jsonb(NEW) - 'balance_after') = (to_jsonb(OLD) - 'balance_after') THEN
+       RETURN NEW;
+     END IF;
+     RAISE EXCEPTION '% is append-only (% refused)', TG_TABLE_NAME, TG_OP USING ERRCODE = 'insufficient_privilege';
+   END $$`,
+  `DO $$ BEGIN
+     IF to_regclass('public.admin_actions') IS NOT NULL THEN
+       CREATE OR REPLACE TRIGGER pj_admin_actions_append_only BEFORE UPDATE OR DELETE ON admin_actions
+         FOR EACH ROW EXECUTE FUNCTION pj_append_only();
+       CREATE OR REPLACE TRIGGER pj_admin_actions_no_truncate BEFORE TRUNCATE ON admin_actions
+         FOR EACH STATEMENT EXECUTE FUNCTION pj_append_only();
+     END IF;
+     CREATE OR REPLACE TRIGGER pj_wallet_tx_append_only BEFORE UPDATE OR DELETE ON wallet_transactions
+       FOR EACH ROW EXECUTE FUNCTION pj_append_only();
+     CREATE OR REPLACE TRIGGER pj_wallet_tx_no_truncate BEFORE TRUNCATE ON wallet_transactions
+       FOR EACH STATEMENT EXECUTE FUNCTION pj_append_only();
+   END $$`,
 ];
 
 for (const s of steps) {

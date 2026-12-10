@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { sql } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
+import { requireStepUp } from "@/lib/adminMfa";
 import { json, error, preflight, safe } from "@/lib/http";
 import { parseBody } from "@/lib/validate";
 import { logAdminAction } from "@/lib/admin-audit";
@@ -49,6 +50,8 @@ export const PATCH = safe(async (
     if (body.id_verified === false) return error("You cannot remove your own verification", 400);
     if (body.role && body.role !== "admin") return error("You cannot change your own role", 400);
   }
+  // Changing someone's role (above all, making an admin) needs a fresh authenticator code.
+  if (body.role !== undefined) await requireStepUp(req, admin);
 
   const before = await sql`
     SELECT id, role, id_verified, verification_status FROM users WHERE id = ${id}
