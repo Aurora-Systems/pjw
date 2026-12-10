@@ -10,7 +10,9 @@ export function OPTIONS(req: Request) {
 /** The version live in the App Store right now, from Apple's public lookup. null if unknown. */
 async function liveIosVersion(): Promise<string | null> {
   try {
-    const res = await fetch(`https://itunes.apple.com/lookup?id=${APP_STORE_ID}&country=us`, {
+    // Apple's lookup sits behind its own CDN and can serve the old version for hours after a
+    // release; a per-minute cache-buster makes it answer with what is live now.
+    const res = await fetch(`https://itunes.apple.com/lookup?id=${APP_STORE_ID}&country=us&_=${Math.floor(Date.now() / 60000)}`, {
       signal: AbortSignal.timeout(4000),
       cache: "no-store",
     });
