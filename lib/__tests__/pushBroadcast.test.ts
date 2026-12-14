@@ -41,3 +41,31 @@ describe("push broadcast links", () => {
     expect(() => pushBroadcastSchema.parse({ audience: "all", title: "a", body: "b", link: "https://evil.example" })).toThrow();
   });
 });
+
+describe("push broadcast reach count", () => {
+  const ID = "11111111-1111-1111-1111-111111111111";
+
+  it("doesn't count people OneSignal skipped (no subscribed phone)", async () => {
+    vi.stubGlobal("fetch", async () =>
+      new Response(JSON.stringify({ id: "x", errors: { invalid_aliases: { external_id: [ID] } } }), { status: 200 })
+    );
+    const r = await sendPushBroadcast(pushBroadcastSchema.parse({ audience: "all", title: "a", body: "b" }));
+    expect(r.push_requested).toBe(1);
+    expect(r.push_accepted).toBe(0);
+  });
+
+  it("counts nobody when OneSignal returns no id (none subscribed)", async () => {
+    vi.stubGlobal("fetch", async () =>
+      new Response(JSON.stringify({ id: "", errors: ["All included players are not subscribed"] }), { status: 200 })
+    );
+    const r = await sendPushBroadcast(pushBroadcastSchema.parse({ audience: "all", title: "a", body: "b" }));
+    expect(r.push_accepted).toBe(0);
+  });
+
+  it("skippedExternalIds ignores ids outside the batch and duplicates", async () => {
+    const { skippedExternalIds } = await import("../pushBroadcast");
+    expect(skippedExternalIds({ invalid_aliases: { external_id: ["a", "a", "z"] } }, ["a", "b"])).toBe(1);
+    expect(skippedExternalIds(["All included players are not subscribed"], ["a"])).toBe(0);
+    expect(skippedExternalIds(undefined, ["a"])).toBe(0);
+  });
+});

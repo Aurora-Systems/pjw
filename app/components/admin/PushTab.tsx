@@ -55,7 +55,7 @@ export default function PushTab() {
           <div className="rounded-2xl bg-emerald-50 ring-1 ring-emerald-200 p-4 text-sm text-emerald-900">
             Sent to {result.in_app.toLocaleString()} inboxes.{" "}
             {result.push_configured
-              ? `${result.push_accepted.toLocaleString()} of ${result.push_requested.toLocaleString()} phones accepted the push (people who never allowed notifications only see it in the app).`
+              ? `It went to the phones of ${result.push_accepted.toLocaleString()} of them. The other ${(result.in_app - result.push_accepted).toLocaleString()} have notifications off or haven't opened a recent app version, so they only see it in the app.`
               : "Push isn't set up on the server (OneSignal keys), so it went to inboxes only."}
           </div>
         )}
@@ -69,7 +69,7 @@ export default function PushTab() {
           />
           {c && (
             <p className="mt-2 text-xs text-pj-slate-400">
-              {c.people.toLocaleString()} people get it in the app, and {c.push.toLocaleString()} of them also get a push on their phone.
+              {c.people.toLocaleString()} people get it in the app. It also pops up on the phones of those who allowed notifications.
             </p>
           )}
         </div>

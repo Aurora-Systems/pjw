@@ -68,6 +68,16 @@ export async function pushAudienceCounts() {
   return out;
 }
 
+/** How many of `chunk` OneSignal reported as not reachable (no subscribed device for that external id). */
+export function skippedExternalIds(errors: unknown, chunk: string[]): number {
+  if (!errors || typeof errors !== "object" || Array.isArray(errors)) return 0;
+  const e = errors as { invalid_aliases?: { external_id?: unknown }; invalid_external_user_ids?: unknown };
+  const list = e.invalid_aliases?.external_id ?? e.invalid_external_user_ids;
+  if (!Array.isArray(list)) return 0;
+  const inChunk = new Set(chunk);
+  return new Set(list.map(String).filter((x) => inChunk.has(x))).size;
+}
+
 export async function sendPushBroadcast(input: PushBroadcastInput) {
   const people = await audienceIds(input.audience);
   const data = input.link === "none" ? { entity: "broadcast" } : { entity: input.link };
@@ -103,8 +113,16 @@ export async function sendPushBroadcast(input: PushBroadcastInput) {
           }),
         });
         const out = (await res.json().catch(() => null)) as { id?: string; errors?: unknown } | null;
-        if (res.ok && out?.id) accepted += chunk.length;
-        else console.error(`[push-broadcast] OneSignal (${res.status}):`, JSON.stringify(out?.errors ?? out));
+        if (res.ok && out?.id) {
+          // OneSignal answers 200 for the whole batch but quietly skips people with no subscribed
+          // phone, listing them in errors.invalid_aliases. Only count the ones it kept.
+          const skipped = skippedExternalIds(out.errors, chunk);
+          accepted += chunk.length - skipped;
+          if (skipped) console.warn(`[push-broadcast] ${skipped} of ${chunk.length} have no subscribed phone`);
+        } else if (res.ok) {
+          // No id: nobody in this batch had a subscribed phone ("All included players are not subscribed").
+          console.warn(`[push-broadcast] none of ${chunk.length} have a subscribed phone:`, JSON.stringify(out?.errors ?? out));
+        } else console.error(`[push-broadcast] OneSignal (${res.status}):`, JSON.stringify(out?.errors ?? out));
       } catch (e) {
         console.error("[push-broadcast] request failed:", e);
       }
