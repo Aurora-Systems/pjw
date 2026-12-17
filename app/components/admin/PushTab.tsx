@@ -56,7 +56,7 @@ export default function PushTab() {
             Sent to {result.in_app.toLocaleString()} inboxes.{" "}
             {result.push_configured
               ? `It went to the phones of ${result.push_accepted.toLocaleString()} of them. The other ${(result.in_app - result.push_accepted).toLocaleString()} have notifications off or haven't opened a recent app version, so they only see it in the app.`
-              : "Push isn't set up on the server (OneSignal keys), so it went to inboxes only."}
+              : "Push isn't set up on the server (Firebase key), so it went to inboxes only."}
           </div>
         )}
 

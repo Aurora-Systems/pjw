@@ -13,6 +13,15 @@ if (!process.env.DATABASE_URL) {
 const sql = neon(process.env.DATABASE_URL);
 
 const steps = [
+  // scripts/migrate-push-devices.mjs (Firebase push: one row per phone)
+  `CREATE TABLE IF NOT EXISTS push_devices (
+     token text PRIMARY KEY,
+     user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     platform text NOT NULL DEFAULT 'android',
+     created_at timestamptz NOT NULL DEFAULT now(),
+     last_seen_at timestamptz NOT NULL DEFAULT now()
+   )`,
+  `CREATE INDEX IF NOT EXISTS idx_push_devices_user ON push_devices(user_id)`,
   // scripts/migrate-festive-gifts.mjs
   `CREATE TABLE IF NOT EXISTS festive_gifts (
      user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { sql } from "@/lib/db";
-import { isPushConfigured } from "@/lib/push";
+import { isOneSignalConfigured, isPushConfigured } from "@/lib/push";
+import { isFcmConfigured, sendToTokens, tokensFor } from "@/lib/fcm";
 
 /**
  * Admin mass notification: one in-app notification for everyone in an audience, plus a push to
@@ -95,9 +96,27 @@ export async function sendPushBroadcast(input: PushBroadcastInput) {
 
   const pushIds = people.filter((p) => p.pushOk).map((p) => p.id);
   let accepted = 0;
-  if (isPushConfigured()) {
-    for (let i = 0; i < pushIds.length; i += PER_CALL) {
-      const chunk = pushIds.slice(i, i + PER_CALL);
+
+  // 1) Firebase (FCM): every registered phone of these people. Count people, not phones.
+  const reachedByFcm = new Set<string>();
+  if (isFcmConfigured()) {
+    try {
+      const devices = await tokensFor(pushIds);
+      const owner = new Map(devices.map((d) => [d.token, d.user_id]));
+      const fcmData = input.link === "update" ? { ...data, url: UPDATE_URL } : data;
+      const ok = await sendToTokens(devices.map((d) => d.token), input.title, input.body, fcmData);
+      for (const t of ok) reachedByFcm.add(owner.get(t)!);
+      accepted += reachedByFcm.size;
+    } catch (e) {
+      console.error("[push-broadcast] FCM failed:", e);
+    }
+  }
+
+  // 2) OneSignal, only for people Firebase didn't reach (older app versions).
+  const legacyIds = pushIds.filter((id) => !reachedByFcm.has(id));
+  if (isOneSignalConfigured()) {
+    for (let i = 0; i < legacyIds.length; i += PER_CALL) {
+      const chunk = legacyIds.slice(i, i + PER_CALL);
       try {
         const res = await fetch("https://api.onesignal.com/notifications", {
           method: "POST",

@@ -9,7 +9,9 @@ vi.mock("@/lib/db", () => ({
     return Promise.resolve([]);
   },
 }));
-vi.mock("@/lib/push", () => ({ isPushConfigured: () => true }));
+vi.mock("@/lib/push", () => ({ isPushConfigured: () => true, isOneSignalConfigured: () => true }));
+// Nobody has a Firebase phone in these tests, so everyone goes the OneSignal (older app) route.
+vi.mock("@/lib/fcm", () => ({ isFcmConfigured: () => false, sendToTokens: async () => [], tokensFor: async () => [] }));
 
 const sent: Record<string, unknown>[] = [];
 beforeEach(() => {

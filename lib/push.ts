@@ -1,5 +1,11 @@
+import { isFcmConfigured, sendToTokens, tokensFor } from "@/lib/fcm";
+
 /**
- * OneSignal push sending (server-side). Targets a user by their external id
+ * Push sending (server-side). Firebase Cloud Messaging first (lib/fcm.ts, the same system as
+ * Amey AI): every phone the user registered. People with no registered phone (still on an app
+ * version from before the switch) fall back to OneSignal, if its keys are set.
+ *
+ * Legacy OneSignal sending. Targets a user by their external id
  * (their PocketJobs user id, set via OneSignal.login on the device).
  * No-ops if OneSignal isn't configured, so callers never need to guard.
  *
@@ -9,8 +15,12 @@
  */
 const API = "https://api.onesignal.com/notifications";
 
-export function isPushConfigured(): boolean {
+export function isOneSignalConfigured(): boolean {
   return Boolean(process.env.ONESIGNAL_APP_ID && process.env.ONESIGNAL_REST_API_KEY);
+}
+
+export function isPushConfigured(): boolean {
+  return isFcmConfigured() || isOneSignalConfigured();
 }
 
 let warnedUnconfigured = false;
@@ -21,10 +31,31 @@ export async function sendPush(
   body: string,
   data?: Record<string, unknown>
 ): Promise<boolean> {
-  if (!isPushConfigured()) {
+  if (isFcmConfigured()) {
+    try {
+      const tokens = (await tokensFor([userId])).map((t) => t.token);
+      if (tokens.length) {
+        const ok = await sendToTokens(tokens, title, body, data);
+        if (ok.length) return true;
+        console.warn(`[push] FCM delivered to none of ${tokens.length} phone(s) of user ${userId}`);
+      }
+    } catch (e) {
+      console.error("[push] FCM lookup failed:", e);
+    }
+  }
+  return sendOneSignal(userId, title, body, data);
+}
+
+async function sendOneSignal(
+  userId: string,
+  title: string,
+  body: string,
+  data?: Record<string, unknown>
+): Promise<boolean> {
+  if (!isOneSignalConfigured()) {
     if (!warnedUnconfigured) {
       warnedUnconfigured = true;
-      console.error("[push] ONESIGNAL_APP_ID / ONESIGNAL_REST_API_KEY not set — no push notifications are being sent");
+      if (!isFcmConfigured()) console.error("[push] neither Firebase (FIREBASE_SERVICE_ACCOUNT) nor OneSignal keys are set — no push notifications are being sent");
     }
     return false;
   }
