@@ -7,7 +7,8 @@ const GROUPS: Record<string, string[]> = {
   payments: ["PESEPAY_INTEGRATION_KEY", "PESEPAY_ENCRYPTION_KEY"],
   storage: ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET"],
   kyc: ["DIDIT_API_KEY"],
-  push: ["FIREBASE_SERVICE_ACCOUNT"],
+  // Firebase push: the split form (see lib/fcm.ts; FIREBASE_SERVICE_ACCOUNT alone also works).
+  push: ["FIREBASE_CLIENT_EMAIL", "FIREBASE_PRIVATE_KEY"],
   auth: ["NEON_AUTH_BASE_URL"],
 };
 
