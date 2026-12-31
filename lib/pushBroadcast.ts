@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { sql } from "@/lib/db";
-import { isOneSignalConfigured, isPushConfigured } from "@/lib/push";
+import { isPushConfigured } from "@/lib/push";
 import { isFcmConfigured, sendToTokens, tokensFor } from "@/lib/fcm";
 
 /**
@@ -8,11 +8,9 @@ import { isFcmConfigured, sendToTokens, tokensFor } from "@/lib/fcm";
  * every device of theirs that allows notifications.
  *
  * Unlike mass email this fits in one request: the in-app rows are a single INSERT ... SELECT, and
- * OneSignal takes up to 2,000 people per call, so even 10,000 users is five calls.
+ * Firebase takes 500 phones per call (lib/fcm.ts).
  * Uses the existing notifications table, so no schema change.
  */
-const PER_CALL = 2000;
-
 export const PUSH_AUDIENCES = ["all", "customers", "providers", "corporate"] as const;
 export type PushAudience = (typeof PUSH_AUDIENCES)[number];
 
@@ -20,9 +18,8 @@ export type PushAudience = (typeof PUSH_AUDIENCES)[number];
 export const PUSH_LINKS = ["none", "post", "jobs-feed", "verify", "wallet", "update"] as const;
 
 /**
- * "update" opens the store: OneSignal opens `url` itself when the push is tapped, so this works in
- * every app build already on people's phones (none of them know an "update" screen). The link
- * redirects each phone to its own store (app/download/route.ts).
+ * "update" opens the store: the app opens this link when the push is tapped, and it redirects each
+ * phone to its own store (app/download/route.ts).
  */
 const UPDATE_URL = `${(process.env.APP_PUBLIC_URL || "https://pocketjobs.co").replace(/\/$/, "")}/download`;
 
@@ -69,16 +66,6 @@ export async function pushAudienceCounts() {
   return out;
 }
 
-/** How many of `chunk` OneSignal reported as not reachable (no subscribed device for that external id). */
-export function skippedExternalIds(errors: unknown, chunk: string[]): number {
-  if (!errors || typeof errors !== "object" || Array.isArray(errors)) return 0;
-  const e = errors as { invalid_aliases?: { external_id?: unknown }; invalid_external_user_ids?: unknown };
-  const list = e.invalid_aliases?.external_id ?? e.invalid_external_user_ids;
-  if (!Array.isArray(list)) return 0;
-  const inChunk = new Set(chunk);
-  return new Set(list.map(String).filter((x) => inChunk.has(x))).size;
-}
-
 export async function sendPushBroadcast(input: PushBroadcastInput) {
   const people = await audienceIds(input.audience);
   const data = input.link === "none" ? { entity: "broadcast" } : { entity: input.link };
@@ -97,56 +84,21 @@ export async function sendPushBroadcast(input: PushBroadcastInput) {
   const pushIds = people.filter((p) => p.pushOk).map((p) => p.id);
   let accepted = 0;
 
-  // 1) Firebase (FCM): every registered phone of these people. Count people, not phones.
-  const reachedByFcm = new Set<string>();
+  // Every registered phone of these people. Count people, not phones.
+  const reached = new Set<string>();
   if (isFcmConfigured()) {
     try {
       const devices = await tokensFor(pushIds);
       const owner = new Map(devices.map((d) => [d.token, d.user_id]));
       const fcmData = input.link === "update" ? { ...data, url: UPDATE_URL } : data;
       const ok = await sendToTokens(devices.map((d) => d.token), input.title, input.body, fcmData);
-      for (const t of ok) reachedByFcm.add(owner.get(t)!);
-      accepted += reachedByFcm.size;
+      for (const t of ok) reached.add(owner.get(t)!);
+      accepted += reached.size;
     } catch (e) {
       console.error("[push-broadcast] FCM failed:", e);
     }
   }
 
-  // 2) OneSignal, only for people Firebase didn't reach (older app versions).
-  const legacyIds = pushIds.filter((id) => !reachedByFcm.has(id));
-  if (isOneSignalConfigured()) {
-    for (let i = 0; i < legacyIds.length; i += PER_CALL) {
-      const chunk = legacyIds.slice(i, i + PER_CALL);
-      try {
-        const res = await fetch("https://api.onesignal.com/notifications", {
-          method: "POST",
-          headers: { "content-type": "application/json", Authorization: `Key ${process.env.ONESIGNAL_REST_API_KEY}` },
-          body: JSON.stringify({
-            app_id: process.env.ONESIGNAL_APP_ID,
-            target_channel: "push",
-            include_aliases: { external_id: chunk },
-            headings: { en: input.title },
-            contents: { en: input.body },
-            data,
-            ...(input.link === "update" ? { url: UPDATE_URL } : {}),
-          }),
-        });
-        const out = (await res.json().catch(() => null)) as { id?: string; errors?: unknown } | null;
-        if (res.ok && out?.id) {
-          // OneSignal answers 200 for the whole batch but quietly skips people with no subscribed
-          // phone, listing them in errors.invalid_aliases. Only count the ones it kept.
-          const skipped = skippedExternalIds(out.errors, chunk);
-          accepted += chunk.length - skipped;
-          if (skipped) console.warn(`[push-broadcast] ${skipped} of ${chunk.length} have no subscribed phone`);
-        } else if (res.ok) {
-          // No id: nobody in this batch had a subscribed phone ("All included players are not subscribed").
-          console.warn(`[push-broadcast] none of ${chunk.length} have a subscribed phone:`, JSON.stringify(out?.errors ?? out));
-        } else console.error(`[push-broadcast] OneSignal (${res.status}):`, JSON.stringify(out?.errors ?? out));
-      } catch (e) {
-        console.error("[push-broadcast] request failed:", e);
-      }
-    }
-  }
   return {
     people: people.length,
     in_app: inserted.length,

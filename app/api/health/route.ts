@@ -17,7 +17,7 @@ export async function GET(req: Request) {
       db: "up",
       // Open /api/health in a browser to check production is configured to send notifications.
       push_configured: isPushConfigured(),
-      // true only when the Firebase keys are set (push_configured is also true with just the old OneSignal keys).
+      // true when the Firebase keys are set (the same as push_configured, kept for older checks).
       push_firebase: isFcmConfigured(),
       email_configured: isEmailConfigured(),
       cron_configured: Boolean(process.env.CRON_SECRET),

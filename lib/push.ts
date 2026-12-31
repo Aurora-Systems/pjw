@@ -1,94 +1,40 @@
 import { isFcmConfigured, sendToTokens, tokensFor } from "@/lib/fcm";
 
 /**
- * Push sending (server-side). Firebase Cloud Messaging first (lib/fcm.ts, the same system as
- * Amey AI): every phone the user registered. People with no registered phone (still on an app
- * version from before the switch) fall back to OneSignal, if its keys are set.
- *
- * Legacy OneSignal sending. Targets a user by their external id
- * (their PocketJobs user id, set via OneSignal.login on the device).
- * No-ops if OneSignal isn't configured, so callers never need to guard.
- *
- * Failures are LOGGED, never thrown. Before, the response was ignored entirely, so a wrong REST
- * key, a missing app id or "this user has no subscribed device" all failed in silence and nobody
- * could tell why people weren't getting notifications. Check the function logs for "[push]".
+ * Push sending (server-side) through Firebase Cloud Messaging (lib/fcm.ts), to every phone the
+ * user registered. Failures are LOGGED, never thrown: check the function logs for "[push]" and "[fcm]".
  */
-const API = "https://api.onesignal.com/notifications";
-
-export function isOneSignalConfigured(): boolean {
-  return Boolean(process.env.ONESIGNAL_APP_ID && process.env.ONESIGNAL_REST_API_KEY);
-}
-
 export function isPushConfigured(): boolean {
-  return isFcmConfigured() || isOneSignalConfigured();
+  return isFcmConfigured();
 }
 
 let warnedUnconfigured = false;
 
+/** Returns whether at least one of the user's phones was reached. */
 export async function sendPush(
   userId: string,
   title: string,
   body: string,
   data?: Record<string, unknown>
 ): Promise<boolean> {
-  if (isFcmConfigured()) {
-    try {
-      const tokens = (await tokensFor([userId])).map((t) => t.token);
-      if (tokens.length) {
-        const ok = await sendToTokens(tokens, title, body, data);
-        if (ok.length) return true;
-        console.warn(`[push] FCM delivered to none of ${tokens.length} phone(s) of user ${userId}`);
-      }
-    } catch (e) {
-      console.error("[push] FCM lookup failed:", e);
-    }
-  }
-  return sendOneSignal(userId, title, body, data);
-}
-
-async function sendOneSignal(
-  userId: string,
-  title: string,
-  body: string,
-  data?: Record<string, unknown>
-): Promise<boolean> {
-  if (!isOneSignalConfigured()) {
+  if (!isFcmConfigured()) {
     if (!warnedUnconfigured) {
       warnedUnconfigured = true;
-      if (!isFcmConfigured()) console.error("[push] neither Firebase (FIREBASE_SERVICE_ACCOUNT) nor OneSignal keys are set — no push notifications are being sent");
+      console.error("[push] the Firebase keys (FIREBASE_SERVICE_ACCOUNT) are not set: no push notifications are being sent");
     }
     return false;
   }
   try {
-    const res = await fetch(API, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        Authorization: `Key ${process.env.ONESIGNAL_REST_API_KEY}`,
-      },
-      body: JSON.stringify({
-        app_id: process.env.ONESIGNAL_APP_ID,
-        target_channel: "push",
-        include_aliases: { external_id: [userId] },
-        headings: { en: title },
-        contents: { en: body },
-        data,
-      }),
-    });
-    const out = (await res.json().catch(() => null)) as { id?: string; errors?: unknown } | null;
-    if (!res.ok) {
-      console.error(`[push] OneSignal rejected the request (${res.status}):`, JSON.stringify(out?.errors ?? out));
+    const tokens = (await tokensFor([userId])).map((t) => t.token);
+    if (!tokens.length) {
+      console.warn(`[push] user ${userId} has no registered phone`);
       return false;
     }
-    // A 200 with no id (or with errors) usually means the user has no subscribed device:
-    // they never allowed notifications, or never opened a build that links their account.
-    if (!out?.id || out.errors) {
-      console.warn(`[push] not delivered to user ${userId}:`, JSON.stringify(out?.errors ?? "no subscribed device"));
-      return false;
-    }
-    return true;
+    const ok = await sendToTokens(tokens, title, body, data);
+    if (!ok.length) console.warn(`[push] delivered to none of ${tokens.length} phone(s) of user ${userId}`);
+    return ok.length > 0;
   } catch (e) {
-    console.error("[push] request failed:", e);
+    console.error("[push] failed:", e);
     return false;
   }
 }
