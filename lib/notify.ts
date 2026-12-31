@@ -13,7 +13,7 @@ export const NOTIFICATION_TYPES = [
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
 /**
- * Record an in-app notification AND send a push (Firebase) to the user.
+ * Record an in-app notification AND send a push (OneSignal) to the user.
  * Best-effort: notifications are a side effect, so a failure here must NEVER
  * fail the caller's primary write (e.g. creating a booking). Errors are logged.
  */

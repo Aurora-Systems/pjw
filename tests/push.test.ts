@@ -30,6 +30,8 @@ process.env.DATABASE_URL = "postgres://local-test";
 process.env.JWT_SECRET = "test-secret-for-unit-tests-only-0123456789";
 process.env.FIREBASE_CLIENT_EMAIL = "test@test.invalid";
 process.env.FIREBASE_PRIVATE_KEY = "test-placeholder";
+delete process.env.ONESIGNAL_APP_ID;
+delete process.env.ONESIGNAL_REST_API_KEY;
 
 const { pg, buildSchema } = await import("./helpers/localdb");
 const { signToken } = await import("@/lib/auth");
@@ -167,25 +169,6 @@ describe("whose phone is it", () => {
     await sendPush(u.id, "t", "b");
     expect(await devices(u)).toEqual([]);
     log.mockRestore();
-  });
-});
-
-describe("Firebase is the only sender", () => {
-  it("someone with no registered phone gets no push, and nothing else is contacted even if old keys are still set", async () => {
-    const { sendPush } = await import("@/lib/push");
-    const { sendPushBroadcast } = await import("@/lib/pushBroadcast");
-    vi.stubEnv("ONESIGNAL_APP_ID", "old");
-    vi.stubEnv("ONESIGNAL_REST_API_KEY", "old");
-    const web = vi.fn();
-    vi.stubGlobal("fetch", web);
-    const u = await user("corporate");
-    await pg.query("DELETE FROM push_devices WHERE user_id=$1", [u.id]);
-    expect(await sendPush(u.id, "t", "b")).toBe(false);
-    const r = await sendPushBroadcast({ audience: "corporate", title: "t", body: "b", link: "none", dry_run: false });
-    expect(r).toMatchObject({ people: 1, in_app: 1, push_accepted: 0 });
-    expect(web).not.toHaveBeenCalled();
-    vi.unstubAllGlobals();
-    vi.unstubAllEnvs();
   });
 });
 
