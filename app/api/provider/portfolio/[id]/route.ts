@@ -11,6 +11,17 @@ export function OPTIONS(req: Request) {
   return preflight(req);
 }
 
+async function uploadInUse(url: string): Promise<boolean> {
+  const used = await sql`
+    SELECT 1 WHERE EXISTS (SELECT 1 FROM users WHERE avatar_url = ${url})
+      OR EXISTS (SELECT 1 FROM provider_portfolio WHERE url = ${url})
+      OR EXISTS (SELECT 1 FROM jobs WHERE ${url} = ANY(photos))
+      OR EXISTS (SELECT 1 FROM reviews WHERE ${url} = ANY(photos))
+      OR EXISTS (SELECT 1 FROM messages WHERE attachment_url = ${url})
+  `;
+  return used.length > 0;
+}
+
 /** DELETE /api/provider/portfolio/:id — remove a portfolio item (and its R2 object). */
 export const DELETE = safe(async (
   req: NextRequest,
@@ -24,8 +35,11 @@ export const DELETE = safe(async (
   const rows = await sql`
     DELETE FROM provider_portfolio WHERE id = ${id} AND provider_id = ${auth.sub} RETURNING url
   `;
-  const key = keyFromPublicUrl(rows[0]?.url as string | undefined);
-  if (key) {
+  const url = rows[0]?.url as string | undefined;
+  const key = keyFromPublicUrl(url);
+  // Upload links are public, so someone could add another person's photo to their portfolio and
+  // "remove" it to destroy the original. Only delete a file nothing else points to.
+  if (key && !(await uploadInUse(url!))) {
     // Best-effort: don't fail the request if the object is already gone.
     await deleteObject(key).catch(() => undefined);
   }

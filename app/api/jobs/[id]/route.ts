@@ -48,6 +48,10 @@ export const GET = safe(async (
     job.location = publicArea(job.location as string | null);
     job.lat = null;
     job.lng = null;
+    // ...and not who posted it: a first name only, as on the public /j/ page's rules.
+    job.customer_id = null;
+    job.customer_avatar_url = null;
+    job.customer_name = String(job.customer_name ?? "").trim().split(/\s+/)[0] || null;
   } else if (!isOwner) {
     // Signed-in providers keep the address text they already see in the feed, but only a ~1 km
     // pin. The hired provider gets the exact point on the booking page.

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Barlow_Condensed, Poppins } from "next/font/google";
 import "./globals.css";
 import { THEME_INIT_SCRIPT } from "./lib/theme";
+import SeasonalTheme from "./components/festive/SeasonalTheme";
 import AppDownloadPrompt from "./components/AppDownloadPrompt";
 import JsonLd from "./components/seo/JsonLd";
 import { appSchema, graph, organizationSchema, personSchema, SITE_URL, websiteSchema } from "./lib/seo";
@@ -83,6 +84,7 @@ export default function RootLayout({
         {children}
         {/* Site-wide "get the app" prompt; it decides for itself when (and whether) to show. */}
         <AppDownloadPrompt />
+        <SeasonalTheme />
       </body>
     </html>
   );

@@ -1,4 +1,6 @@
 import type { NextRequest } from "next/server";
+import { z } from "zod";
+import { parseBody } from "@/lib/validate";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
 import { rateLimit } from "@/lib/ratelimit";
@@ -11,18 +13,20 @@ export function OPTIONS(req: Request) {
   return preflight(req);
 }
 
+const accountSchema = z.object({
+  full_name: z.string().trim().max(120).nullish(),
+  avatar_url: z.string().max(1000).nullish(),
+  city: z.string().trim().max(120).nullish(),
+  payout_number: z.string().trim().max(60).nullish(),
+});
+
 /** PATCH /api/account — update the signed-in user's name / avatar / city. */
 export const PATCH = safe(async (req: NextRequest) => {
   const auth = await getAuth(req);
   if (!auth) return error("Unauthorized", 401);
   await rateLimit(`account-update:${auth.sub}`, 30, 3600);
 
-  let body: { full_name?: string; avatar_url?: string; city?: string; payout_number?: string };
-  try {
-    body = await req.json();
-  } catch {
-    return error("Invalid JSON body");
-  }
+  const body = await parseBody(req, accountSchema);
 
   // avatar_url, when set via this endpoint, must be one of our uploaded images.
   // (Google OAuth sets its own avatar directly server-side, bypassing this path.)
@@ -72,6 +76,7 @@ export const DELETE = safe(async (req: NextRequest) => {
   await sql`DELETE FROM user_blocks WHERE blocker_id = ${uid} OR blocked_id = ${uid}`;
   await sql`DELETE FROM notification_prefs WHERE user_id = ${uid}`;
   await sql`DELETE FROM notifications WHERE user_id = ${uid}`;
+  await sql`DELETE FROM push_devices WHERE user_id = ${uid}`; // their phones stop getting pushes
 
   // 3. Anonymise the user, deactivate, and revoke all sessions (clearing auth_id/email lets
   //    the same person sign up fresh later instead of resurrecting this dead row).

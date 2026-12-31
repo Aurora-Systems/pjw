@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { captureError } from "@/lib/observability";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
 import { rateLimit } from "@/lib/ratelimit";
@@ -28,7 +29,8 @@ export const POST = safe(async (req: NextRequest) => {
       callback: `${base}/verify/return`,
     });
   } catch (e) {
-    return error(e instanceof Error ? e.message : "Could not start verification", 502);
+    captureError(e, { scope: "verification/start" });
+    return error("Could not start verification right now. Please try again in a minute.", 502);
   }
 
   await sql`

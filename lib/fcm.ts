@@ -68,13 +68,15 @@ export function toFcmData(data?: Record<string, unknown>): Record<string, string
   return out;
 }
 
-/** Errors that mean the token will never work again (app removed, token rotated, wrong project). */
-const DEAD = new Set([
-  "messaging/registration-token-not-registered",
-  "messaging/invalid-registration-token",
-  "messaging/invalid-argument",
-  "messaging/mismatched-credential",
-]);
+/**
+ * Whether an error means this token will never work again (app removed, token rotated or garbage).
+ * invalid-argument also covers a message WE built badly, and mismatched-credential means the server
+ * holds the wrong Firebase key: deleting on those would wipe every phone after one bad deploy.
+ */
+export function isDeadToken(code?: string, message?: string): boolean {
+  if (code === "messaging/registration-token-not-registered" || code === "messaging/invalid-registration-token") return true;
+  return code === "messaging/invalid-argument" && /registration token/i.test(message ?? "");
+}
 
 export function buildMessage(tokens: string[], title: string, body: string, data?: Record<string, unknown>): MulticastMessage {
   return {
@@ -106,8 +108,8 @@ export async function sendToTokens(
       const res = await getMessaging(fb).sendEachForMulticast(buildMessage(chunk, title, body, data));
       res.responses.forEach((r, j) => {
         if (r.success) ok.push(chunk[j]);
-        else if (r.error && DEAD.has(r.error.code)) dead.push(chunk[j]);
-        else console.warn("[fcm] send failed:", r.error?.code, r.error?.message);
+        else if (r.error && isDeadToken(r.error.code, r.error.message)) dead.push(chunk[j]);
+        else console.error("[fcm] send failed:", r.error?.code, r.error?.message);
       });
     } catch (e) {
       console.error("[fcm] request failed:", e);

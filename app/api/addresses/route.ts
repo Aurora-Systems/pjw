@@ -1,4 +1,6 @@
 import type { NextRequest } from "next/server";
+import { z } from "zod";
+import { parseBody, zLat, zLng } from "@/lib/validate";
 import { rateLimit } from "@/lib/ratelimit";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
@@ -21,21 +23,22 @@ export const GET = safe(async (req: NextRequest) => {
   return json({ addresses });
 });
 
+const addressSchema = z.object({
+  label: z.string().trim().max(80).nullish(),
+  address: z.string().trim().min(1).max(500),
+  lat: zLat.nullish(),
+  lng: zLng.nullish(),
+});
+
 /** POST /api/addresses — save an address. Body: { label?, address, lat?, lng? }. */
 export const POST = safe(async (req: NextRequest) => {
   const auth = await getAuth(req);
   if (!auth) return error("Unauthorized", 401);
   await rateLimit(`address:${auth.sub}`, 20, 3600);
-  let body: { label?: string; address?: string; lat?: number; lng?: number };
-  try {
-    body = await req.json();
-  } catch {
-    return error("Invalid JSON body");
-  }
-  if (!body.address?.trim()) return error("address is required");
+  const body = await parseBody(req, addressSchema);
   const rows = await sql`
     INSERT INTO saved_addresses (user_id, label, address, lat, lng)
-    VALUES (${auth.sub}, ${body.label ?? null}, ${body.address.trim()}, ${body.lat ?? null}, ${body.lng ?? null})
+    VALUES (${auth.sub}, ${body.label ?? null}, ${body.address}, ${body.lat ?? null}, ${body.lng ?? null})
     RETURNING id, label, address, lat, lng
   `;
   return json({ address: rows[0] }, { status: 201 });

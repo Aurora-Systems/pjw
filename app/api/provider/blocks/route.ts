@@ -1,4 +1,6 @@
 import type { NextRequest } from "next/server";
+import { z } from "zod";
+import { parseBody, zDateText } from "@/lib/validate";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
 import { rateLimit } from "@/lib/ratelimit";
@@ -27,19 +29,19 @@ export const GET = safe(async (req: NextRequest) => {
   return json({ blocks });
 });
 
+const blockSchema = z.object({
+  start_at: zDateText,
+  end_at: zDateText,
+  reason: z.string().trim().max(300).nullish(),
+});
+
 /** POST /api/provider/blocks — block a time range. Body: { start_at, end_at, reason? }. */
 export const POST = safe(async (req: NextRequest) => {
   const auth = await getAuth(req);
   if (!auth) return error("Unauthorized", 401);
   await rateLimit(`blocks:${auth.sub}`, 60, 3600);
   if (auth.role !== "provider") return error("Providers only", 403);
-  let body: { start_at?: string; end_at?: string; reason?: string };
-  try {
-    body = await req.json();
-  } catch {
-    return error("Invalid JSON body");
-  }
-  if (!body.start_at || !body.end_at) return error("start_at and end_at are required");
+  const body = await parseBody(req, blockSchema);
   const rows = await sql`
     INSERT INTO provider_blocks (provider_id, start_at, end_at, reason)
     VALUES (${auth.sub}, ${body.start_at}, ${body.end_at}, ${body.reason ?? null})

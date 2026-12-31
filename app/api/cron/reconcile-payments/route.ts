@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { cronAllowed } from "@/lib/cronAuth";
 import { sql } from "@/lib/db";
 import { json, error, safe } from "@/lib/http";
 import { checkPayment, mapStatus, confirmedUsdAmount } from "@/lib/pesepay";
@@ -17,8 +18,7 @@ export const runtime = "nodejs";
 async function run(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
   if (!secret) return error("CRON_SECRET is not configured", 503);
-  const provided = req.headers.get("x-cron-secret") || req.nextUrl.searchParams.get("key");
-  if (provided !== secret) return error("Forbidden", 403);
+  if (!cronAllowed(req, secret)) return error("Forbidden", 403);
 
   // Only top-ups still pending, old enough that the live flow has had its chance, but not
   // ancient (a stale unpaid attempt should expire, not be retried forever).

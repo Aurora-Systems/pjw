@@ -120,6 +120,12 @@ export const POST = safe(async (req: NextRequest) => {
     return error("You can only message someone you've booked or made an offer with.", 403);
   }
 
+  // The chat list shows the job's title, so the job must belong to one of the two people.
+  if (jobId) {
+    const theirs = await sql`SELECT 1 FROM jobs WHERE id = ${jobId} AND customer_id IN (${customerId}, ${providerId})`;
+    if (theirs.length === 0) return error("That job isn't part of this conversation.", 403);
+  }
+
   const rows = await sql`
     INSERT INTO conversations (customer_id, provider_id, job_id)
     VALUES (${customerId}, ${providerId}, ${jobId})

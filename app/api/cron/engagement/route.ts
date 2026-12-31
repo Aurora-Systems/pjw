@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { cronAllowed } from "@/lib/cronAuth";
 import { sql } from "@/lib/db";
 import { json, error, safe } from "@/lib/http";
 import { notify } from "@/lib/notify";
@@ -81,8 +82,7 @@ let sentThisRun = new Set<string>();
 async function run(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
   if (!secret) return error("CRON_SECRET is not configured", 503);
-  const provided = req.headers.get("x-cron-secret") || req.nextUrl.searchParams.get("key");
-  if (provided !== secret) return error("Forbidden", 403);
+  if (!cronAllowed(req, secret)) return error("Forbidden", 403);
 
   const now = new Date();
   const hour = (now.getUTCHours() + TZ_OFFSET_HOURS) % 24;

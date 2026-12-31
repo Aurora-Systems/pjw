@@ -138,6 +138,9 @@ export default function AdminShell({ name, email, onLogout, children }: { name: 
                     </div>
                   </div>
                   <TryTheApp compact />
+                  <Link href="/admin?tab=theme" role="menuitem" onClick={() => setMenu(false)}>
+                    <AIcon name="sun" className="h-4 w-4" /> Seasonal theme
+                  </Link>
                   <Link href="/admin?tab=audit" role="menuitem" onClick={() => setMenu(false)}>
                     <AIcon name="clock" className="h-4 w-4" /> Audit trail
                   </Link>

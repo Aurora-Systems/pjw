@@ -1,7 +1,7 @@
 "use client";
 
-import { useSyncExternalStore } from 'react';
 import './festive.css';
+import { useFestive } from './themeStore';
 
 /*
  * Christmas decorations, shared with the app (pj3 src/components/festive/Festive.tsx, same
@@ -10,19 +10,8 @@ import './festive.css';
  * positioned, ignores taps (pointer-events: none), hidden from screen readers, and still when the
  * phone asks for less motion. Nothing here takes up space, so no layout, text or button moves.
  *
- * The season switches itself on and off: 1 December to 6 January.
+ * They show only while an admin has the Christmas theme switched on (themeStore.ts).
  */
-
-export function isFestive(d = new Date()): boolean {
-  const m = d.getMonth();
-  return m === 11 || (m === 0 && d.getDate() <= 6);
-}
-
-const never = () => () => {};
-/** Off on the server, the real date in the browser, so a page built ahead of time never shows the wrong season. */
-export function useFestive(): boolean {
-  return useSyncExternalStore(never, () => isFestive(), () => false);
-}
 
 function Photo({ name, w, h, className, style }: { name: string; w: number; h: number; className: string; style?: React.CSSProperties }) {
   return (

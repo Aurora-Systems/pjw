@@ -1,4 +1,6 @@
 import type { NextRequest } from "next/server";
+import { z } from "zod";
+import { parseBody, zDateText, zNumeric } from "@/lib/validate";
 import { rateLimit } from "@/lib/ratelimit";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
@@ -22,6 +24,17 @@ export const GET = safe(async (req: NextRequest) => {
   return json({ requests });
 });
 
+const workforceSchema = z.object({
+  role_skill: z.string().trim().min(1).max(200),
+  headcount: zNumeric(1, 10_000).nullish(),
+  hours_per_day: zNumeric(0.5, 24).nullish(),
+  start_date: zDateText.nullish(),
+  end_date: zDateText.nullish(),
+  site: z.string().trim().max(300).nullish(),
+  requirements: z.array(z.string().trim().max(200)).max(30).nullish(),
+  rate: zNumeric(0, 10_000).nullish(),
+});
+
 /** POST /api/workforce — post a bulk workforce request to the verified pool. */
 export const POST = safe(async (req: NextRequest) => {
   const auth = await getAuth(req);
@@ -29,22 +42,7 @@ export const POST = safe(async (req: NextRequest) => {
   await rateLimit(`workforce:${auth.sub}`, 10, 3600);
   if (auth.role !== "corporate") return error("Corporate accounts only", 403);
 
-  let body: {
-    role_skill?: string;
-    headcount?: number;
-    hours_per_day?: number;
-    start_date?: string;
-    end_date?: string;
-    site?: string;
-    requirements?: string[];
-    rate?: number;
-  };
-  try {
-    body = await req.json();
-  } catch {
-    return error("Invalid JSON body");
-  }
-  if (!body.role_skill) return error("role_skill is required");
+  const body = await parseBody(req, workforceSchema);
 
   const headcount = body.headcount ?? 1;
   const hours = body.hours_per_day ?? 8;

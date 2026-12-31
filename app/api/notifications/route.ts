@@ -16,7 +16,7 @@ export const GET = safe(async (req: NextRequest) => {
   if (!auth) return error("Unauthorized", 401);
 
   const notifications = await sql`
-    SELECT id, type, title, body, read, created_at
+    SELECT id, type, title, body, data, read, created_at
     FROM notifications WHERE user_id = ${auth.sub}
     ORDER BY created_at DESC LIMIT 50
   `;

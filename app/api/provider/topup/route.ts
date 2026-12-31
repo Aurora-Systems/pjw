@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { captureError } from "@/lib/observability";
 import crypto from "crypto";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
@@ -61,7 +62,8 @@ export const POST = safe(async (req: NextRequest) => {
       merchantReference: `topup-${crypto.randomUUID()}`,
     });
   } catch (e) {
-    return error(e instanceof Error ? e.message : "Could not start payment", 502);
+    captureError(e, { scope: "provider/topup" });
+    return error("Could not start payment right now. Please try again in a minute.", 502);
   }
 
   await sql`

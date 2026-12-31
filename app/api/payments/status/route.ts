@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { captureError } from "@/lib/observability";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
 import { json, error, preflight, safe } from "@/lib/http";
@@ -55,7 +56,8 @@ export const GET = safe(async (req: NextRequest) => {
       }
     }
   } catch (e) {
-    return error(e instanceof Error ? e.message : "Could not check payment", 502);
+    captureError(e, { scope: "payments/status" });
+    return error("Could not check payment right now. Please try again in a minute.", 502);
   }
 
   return json({ status, paid: status === "paid" });

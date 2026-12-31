@@ -15,6 +15,7 @@ import WalletTab, { type WalletTarget } from "../../components/admin/WalletTab";
 import AuditTab from "../../components/admin/AuditTab";
 import EmailTab from "../../components/admin/EmailTab";
 import PushTab from "../../components/admin/PushTab";
+import ThemeTab from "../../components/admin/ThemeTab";
 import { PageTitle } from "../../components/admin/look";
 import { refreshAdminCounts } from "../../components/admin/AdminShell";
 
@@ -23,7 +24,7 @@ import { refreshAdminCounts } from "../../components/admin/AdminShell";
  * so every view can be linked to and survives a reload. Old links keep working: email and push
  * open "Reach everyone", disputes open Safety.
  */
-const TABS = ["users", "jobs", "verifications", "safety", "wallet", "enquiries", "reach", "audit"] as const;
+const TABS = ["users", "jobs", "verifications", "safety", "wallet", "enquiries", "reach", "theme", "audit"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function AdminPage() {
@@ -101,6 +102,12 @@ function Console() {
             }
           />
           {reach === "push" ? <PushTab /> : <EmailTab />}
+        </>
+      )}
+      {tab === "theme" && (
+        <>
+          <PageTitle title="Seasonal theme" sub="What the phone apps and the website dress up as, and until when." />
+          <ThemeTab />
         </>
       )}
       {tab === "audit" && (

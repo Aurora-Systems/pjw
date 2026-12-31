@@ -1,5 +1,6 @@
 "use client";
 
+import type { AppTheme, SavedTheme } from "../components/festive/themeStore";
 import type {
   AccountType,
   AdminAction,
@@ -511,6 +512,11 @@ export const api = {
 
   /** A one-time signed link to the AI help agent, or enabled:false when it is not set up. */
   helpSession: () => request<{ enabled: boolean; signedUrl?: string }>("/help/session", { auth: true }),
+
+  // Seasonal theme of the apps and the website
+  adminAppTheme: () => request<{ setting: SavedTheme | null; live: SavedTheme }>("/admin/app-theme", { auth: true }),
+  setAppTheme: (body: { theme: AppTheme; ends_at?: string }) =>
+    request<{ setting: SavedTheme; live: SavedTheme }>("/admin/app-theme", { method: "PUT", body, auth: true }),
 
   // Mass notification (in-app + push)
   adminPushAudiences: () =>

@@ -96,8 +96,11 @@ export const POST = safe(async (
     ON CONFLICT (job_id, provider_id)
     DO UPDATE SET price = EXCLUDED.price, start_text = EXCLUDED.start_text,
                   message = EXCLUDED.message, boosted = EXCLUDED.boosted
+      -- The client may have accepted it since the check above; an accepted offer never changes.
+      WHERE bids.status = 'pending'
     RETURNING *
   `;
+  if (rows.length === 0) return error("You're already hired on this job — your offer can't be changed.", 409);
   if (needsCharge) {
     const charge = await chargeWallet(auth.sub, BOOST_BID_FEE, "boost", "Boosted offer");
     if (charge.ok) {

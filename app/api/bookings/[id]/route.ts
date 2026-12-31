@@ -96,6 +96,8 @@ export const PATCH = safe(async (
     return error("Valid status is required");
   }
   const target = body.status;
+  const cancelReason = typeof body.cancel_reason === "string" ? body.cancel_reason.trim().slice(0, 1000) || null : null;
+  const noShow = body.no_show === true;
 
   const rows = await sql`
     SELECT * FROM bookings WHERE id = ${id} AND (customer_id = ${auth.sub} OR provider_id = ${auth.sub})
@@ -136,8 +138,8 @@ export const PATCH = safe(async (
       completed_at = CASE WHEN ${target} = 'completed'   THEN now() ELSE completed_at END,
       cancelled_at = CASE WHEN ${target} = 'cancelled'   THEN now() ELSE cancelled_at END,
       cancelled_by = CASE WHEN ${target} = 'cancelled'   THEN ${auth.sub}::uuid ELSE cancelled_by END,
-      cancel_reason= CASE WHEN ${target} = 'cancelled'   THEN ${body.cancel_reason ?? null} ELSE cancel_reason END,
-      no_show      = CASE WHEN ${target} = 'cancelled'   THEN ${body.no_show ?? false} ELSE no_show END
+      cancel_reason= CASE WHEN ${target} = 'cancelled'   THEN ${cancelReason} ELSE cancel_reason END,
+      no_show      = CASE WHEN ${target} = 'cancelled'   THEN ${noShow} ELSE no_show END
     WHERE id = ${id} AND status = ${current}
     RETURNING *
   `;
@@ -149,7 +151,7 @@ export const PATCH = safe(async (
   try {
     await sql`
       INSERT INTO booking_events (booking_id, actor_id, from_status, to_status, note)
-      VALUES (${id}, ${auth.sub}, ${current}, ${target}, ${body.cancel_reason ?? null})
+      VALUES (${id}, ${auth.sub}, ${current}, ${target}, ${cancelReason})
     `;
   } catch (e) {
     console.error("[booking_events] insert failed:", e);

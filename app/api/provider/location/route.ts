@@ -1,4 +1,6 @@
 import type { NextRequest } from "next/server";
+import { z } from "zod";
+import { parseBody, zLat, zLng } from "@/lib/validate";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
 import { rateLimit } from "@/lib/ratelimit";
@@ -9,6 +11,8 @@ export const runtime = "nodejs";
 export function OPTIONS(req: Request) {
   return preflight(req);
 }
+
+const locationSchema = z.object({ lat: zLat, lng: zLng, booking_id: z.string().uuid().nullish() });
 
 /**
  * POST /api/provider/location — a provider pushes their current GPS position.
@@ -22,15 +26,7 @@ export const POST = safe(async (req: NextRequest) => {
   await rateLimit(`location:${auth.sub}`, 120, 3600);
   if (auth.role !== "provider") return error("Providers only", 403);
 
-  let body: { lat?: number; lng?: number; booking_id?: string };
-  try {
-    body = await req.json();
-  } catch {
-    return error("Invalid JSON body");
-  }
-  if (typeof body.lat !== "number" || typeof body.lng !== "number") {
-    return error("lat and lng are required");
-  }
+  const body = await parseBody(req, locationSchema);
 
   await sql`UPDATE provider_profiles SET lat = ${body.lat}, lng = ${body.lng} WHERE user_id = ${auth.sub}`;
 

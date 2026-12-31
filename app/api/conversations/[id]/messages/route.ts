@@ -124,13 +124,14 @@ export const POST = safe(async (
   const text = body.body?.trim() ?? "";
   const attachmentUrl = body.attachment_url?.trim() || null;
   if (!text && !attachmentUrl) return error("Message body or attachment is required");
+  if (text.length > 5000) return error("That message is too long. Keep it under 5,000 characters.");
   // Only files we stored may be attached — never arbitrary links. A private file must be one the
   // sender uploaded themselves.
   if (attachmentUrl) {
     const ok = isPrivateRef(attachmentUrl) ? isOwnPrivateRef(attachmentUrl, auth.sub) : isOurUploadUrl(attachmentUrl);
     if (!ok) return error("Invalid attachment URL");
   }
-  const attachmentType = attachmentUrl ? body.attachment_type?.trim() || null : null;
+  const attachmentType = attachmentUrl ? body.attachment_type?.trim().slice(0, 100) || null : null;
   const attachmentName = attachmentUrl ? body.attachment_name?.trim().slice(0, 200) || null : null;
 
   const flagged = text ? hasContactInfo(text) : false; // off-platform contact attempt — flag for review

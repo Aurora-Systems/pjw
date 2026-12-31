@@ -1,6 +1,6 @@
 // Runs before every Netlify build (netlify.toml). Applies the additive, idempotent schema steps the
 // deployed code expects, so a deploy never waits on a manual migration. Every statement is
-// CREATE ... IF NOT EXISTS / ADD COLUMN IF NOT EXISTS: re-running changes nothing, and no existing
+// CREATE ... IF NOT EXISTS / ADD COLUMN IF NOT EXISTS (plus one first row for app_theme): re-running changes nothing, and no existing
 // row or column is altered. If a step fails the build fails, so the previous deploy stays live.
 // Also reports (read-only) whether the optional wallet_tx_amount_nonzero rule is present; the code
 // copes either way (lib/wallet.ts).
@@ -89,6 +89,21 @@ const steps = [
      CREATE OR REPLACE TRIGGER pj_wallet_tx_no_truncate BEFORE TRUNCATE ON wallet_transactions
        FOR EACH STATEMENT EXECUTE FUNCTION pj_append_only();
    END $$`,
+  // Seasonal theme (lib/appTheme.ts): one row an admin switches. Starts as fireworks until
+  // 31 March 2027 23:59 Harare time; after that nothing shows. An existing row is never touched.
+  `CREATE TABLE IF NOT EXISTS app_theme (
+     id int PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+     theme text NOT NULL DEFAULT 'none' CHECK (theme IN ('none', 'fireworks', 'christmas')),
+     starts_at timestamptz NOT NULL DEFAULT now(),
+     ends_at timestamptz,
+     updated_at timestamptz NOT NULL DEFAULT now(),
+     updated_by uuid REFERENCES users(id) ON DELETE SET NULL,
+     CHECK (ends_at IS NULL OR ends_at > starts_at)
+   )`,
+  `INSERT INTO app_theme (id, theme, starts_at, ends_at)
+   SELECT 1, 'fireworks', now(), '2027-03-31 23:59:00+02'
+   WHERE now() < '2027-03-31 23:59:00+02'
+   ON CONFLICT (id) DO NOTHING`,
 ];
 
 for (const s of steps) {

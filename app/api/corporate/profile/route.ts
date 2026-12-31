@@ -1,4 +1,6 @@
 import type { NextRequest } from "next/server";
+import { z } from "zod";
+import { parseBody } from "@/lib/validate";
 import { sql } from "@/lib/db";
 import { getAuth } from "@/lib/auth";
 import { rateLimit } from "@/lib/ratelimit";
@@ -23,6 +25,13 @@ export const GET = safe(async (req: NextRequest) => {
   return json({ profile: rows[0] });
 });
 
+const companySchema = z.object({
+  company_name: z.string().trim().max(200).nullish(),
+  company_reg_no: z.string().trim().max(80).nullish(),
+  submit_kyc: z.boolean().nullish(),
+  account_type: z.string().max(20).nullish(),
+});
+
 /** PATCH /api/corporate/profile — submit/update company KYC details. */
 export const PATCH = safe(async (req: NextRequest) => {
   const auth = await getAuth(req);
@@ -30,17 +39,7 @@ export const PATCH = safe(async (req: NextRequest) => {
   await rateLimit(`corporate:${auth.sub}`, 20, 3600);
   if (auth.role !== "corporate") return error("Corporate accounts only", 403);
 
-  let body: {
-    company_name?: string;
-    company_reg_no?: string;
-    submit_kyc?: boolean;
-    account_type?: "individual" | "company";
-  };
-  try {
-    body = await req.json();
-  } catch {
-    return error("Invalid JSON body");
-  }
+  const body = await parseBody(req, companySchema);
   const accountType =
     body.account_type === "individual" || body.account_type === "company"
       ? body.account_type

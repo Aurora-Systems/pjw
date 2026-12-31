@@ -37,7 +37,7 @@ export const POST = safe(async (
   const bidRows = await sql`
     SELECT b.*, j.customer_id, j.title AS job_title, j.location, j.lat, j.lng,
            j.when_text AS job_when_text,
-           pr.email AS provider_email, pr.full_name AS provider_name,
+           (pr.deleted_at IS NOT NULL) AS provider_gone, pr.email AS provider_email, pr.full_name AS provider_name,
            cu.full_name AS customer_name
     FROM bids b
     JOIN jobs j ON j.id = b.job_id
@@ -50,7 +50,7 @@ export const POST = safe(async (
   if (bid.customer_id !== auth.sub) return error("Not your job", 403);
 
   // The provider takes the job here, so they need a positive balance and pay the 10% commission.
-  if (!(await canTakeWork(bid.provider_id))) {
+  if (bid.provider_gone || !(await canTakeWork(bid.provider_id))) {
     return error("This provider is not currently accepting jobs. Please choose another offer.", 409);
   }
 
@@ -66,8 +66,9 @@ export const POST = safe(async (
   // (which keys off `accepted`) then has no job_id to act on.
   const rows = await sql`
     WITH accepted AS (
+      -- "AND price": hire at the price read above, never at one changed a moment later.
       UPDATE bids SET status = 'accepted'
-      WHERE id = ${id} AND status = 'pending'
+      WHERE id = ${id} AND status = 'pending' AND price = ${bid.price}
       RETURNING id, job_id
     ), slot AS (
       UPDATE jobs j
@@ -86,7 +87,7 @@ export const POST = safe(async (
 
   const bidTaken = Number(rows[0].bid_taken) > 0;
   if (!bidTaken) {
-    return error("That offer is no longer pending — it may already have been accepted.", 409);
+    return error("That offer just changed or was already accepted. Refresh and check it again.", 409);
   }
   if (rows[0].hired_count === null) {
     // The bid flipped to 'accepted' but no slot was free (the job filled up, or was closed,

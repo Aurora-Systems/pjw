@@ -1,6 +1,6 @@
 "use client";
 
-import { useFestive } from "./festive/Festive";
+import { useFestive } from "./festive/themeStore";
 import { useEffect, useRef, useState } from "react";
 import "./pocky.css";
 

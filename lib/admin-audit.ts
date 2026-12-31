@@ -21,7 +21,8 @@ export type AdminActionName =
   | "job.cancel"
   | "wallet.credit"
   | "wallet.reverse_topup"
-  | "wallet.refund_commission";
+  | "wallet.refund_commission"
+  | "app.theme";
 
 export interface AdminActionInput {
   admin_id: string;

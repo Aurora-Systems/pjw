@@ -15,7 +15,8 @@ export function OPTIONS(req: Request) {
  * ALLOW_DEV_LOGIN. Never enable in production.
  */
 export const POST = safe(async (req: NextRequest) => {
-  if (process.env.ALLOW_DEV_LOGIN !== "true") {
+  // Off in production whatever the setting says: with it on, anyone could sign in as anyone.
+  if (process.env.ALLOW_DEV_LOGIN !== "true" || process.env.NODE_ENV === "production") {
     return error("Not found", 404);
   }
 
@@ -42,6 +43,8 @@ export const POST = safe(async (req: NextRequest) => {
   const authId = `dev:${email}`;
   const user = await resolveLocalUser(authId, email, body.full_name, role, accountType, true);
   if (!user) return error("Could not create dev user", 500);
+  // The email may belong to an existing admin; that account needs its real sign-in.
+  if (user.role === "admin") return error("Dev sign-in can't open an admin account.", 403);
   const session = await issueSession(req, user);
   return json({ ...session, user: (await getSessionUser(user.id)) ?? user });
 });

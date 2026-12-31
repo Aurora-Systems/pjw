@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { UserRole } from "../lib/types";
-import { useFestive } from "./festive/Festive";
+import { useFestive } from "./festive/themeStore";
 import "./pocky.css";
 
 /**
